@@ -38,6 +38,7 @@ from app.agent.memory import (
     ConversationStore,
     StepRecord,
     Turn,
+    render_history,
     render_saved_results,
 )
 from app.agent.planner import make_plan
@@ -390,7 +391,9 @@ class AgentService:
     # ----------------------------------------------------------------- memory
 
     def _memory_text(self, conversation: Conversation) -> str:
-        return ""  # conversation history is added in the next step (memory rendering)
+        return render_history(
+            conversation, self.config.memory_full_turns, self.config.memory_token_budget
+        )
 
     def _remember(self, ctx: _Context, steps: list[StepTrace], summary: str) -> None:
         records = []
@@ -408,4 +411,11 @@ class AgentService:
             )
         conv = ctx.conversation
         conv.turns.append(Turn(question=ctx.question, summary=summary, steps=records))
+
+        # Keep only the newest saved results on disk; memory marks evicted ones.
+        while len(conv.artifacts) > self.config.max_artifacts:
+            oldest = next(iter(conv.artifacts))
+            del conv.artifacts[oldest]
+            self.artifacts.delete(ctx.info.dataset_id, conv.id, oldest)
+
         self.conversations.save(conv)

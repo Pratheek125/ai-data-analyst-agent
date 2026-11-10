@@ -111,3 +111,96 @@ def render_saved_results(conversation: Conversation) -> str:
         for row in ref.preview_rows:
             lines.append(f"    {row}")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Rendering the history into the prompt, within a token budget
+# ---------------------------------------------------------------------------
+
+# Rough rule of thumb for English + code: ~4 characters per token. Exact counts
+# need each provider's tokenizer; an estimate is enough for a safety budget.
+CHARS_PER_TOKEN = 4
+MAX_SUMMARY_CHARS = 600
+MAX_CODE_CHARS = 800
+
+
+def estimate_tokens(text: str) -> int:
+    return len(text) // CHARS_PER_TOKEN + 1
+
+
+def _clip(text: str, limit: int) -> str:
+    text = text.strip()
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _first_sentence(text: str, limit: int = 160) -> str:
+    flat = " ".join(text.split()).lstrip("*# ")
+    for end in (". ", "! ", "? "):
+        if end in flat:
+            flat = flat[: flat.index(end) + 1]
+            break
+    return _clip(flat, limit)
+
+
+def _render_full(number: int, turn: Turn, live_artifacts: set[str]) -> str:
+    lines = [
+        f"Turn {number}",
+        f"Q: {turn.question}",
+        f"Answer: {_clip(turn.summary, MAX_SUMMARY_CHARS)}",
+    ]
+    if turn.steps:
+        lines.append("Steps:")
+    for step in turn.steps:
+        if step.artifact and step.artifact in live_artifacts:
+            outcome = f"saved as {step.artifact}"
+        elif step.artifact:
+            outcome = "result no longer saved"
+        else:
+            outcome = step.result_text.splitlines()[0]
+        lines.append(f"- {step.goal} → {outcome}")
+        lines.append(f"```python\n{_clip(step.code, MAX_CODE_CHARS)}\n```")
+    return "\n".join(lines)
+
+
+def _compose(conversation: Conversation, first: int, n_full: int) -> str:
+    turns = conversation.turns
+    live = set(conversation.artifacts)
+    split = len(turns) - n_full  # turns[first:split] condensed, turns[split:] in full
+    parts = ["## Conversation so far (oldest first)"]
+    if first > 0:
+        parts.append(f"({first} earlier turn(s) omitted)")
+    condensed = [
+        f"- Turn {i + 1}: Q: {_clip(turns[i].question, 160)} "
+        f"→ A: {_first_sentence(turns[i].summary)}"
+        for i in range(first, split)
+    ]
+    if condensed:
+        parts.append("Earlier turns (condensed):\n" + "\n".join(condensed))
+    parts += [_render_full(i + 1, turns[i], live) for i in range(split, len(turns))]
+    return "\n\n".join(parts)
+
+
+def render_history(conversation: Conversation, full_turns: int, token_budget: int) -> str:
+    """Conversation history for prompts, trimmed to fit `token_budget`.
+
+    Strategy (cheapest information loss first):
+    1. The last `full_turns` turns are shown in full (question, summary, final
+       code, saved-result names); older turns get one line each.
+    2. While over budget, show fewer turns in full (down to just the latest).
+    3. Then drop the oldest condensed turns.
+    The latest turn is always kept, because follow-ups mostly refer to it.
+    """
+    turns = conversation.turns
+    if not turns:
+        return ""
+    first, n_full = 0, min(full_turns, len(turns))
+    while True:
+        text = _compose(conversation, first, n_full)
+        if estimate_tokens(text) <= token_budget:
+            return text
+        if n_full > 1:
+            n_full -= 1
+        elif first < len(turns) - n_full:
+            first += 1
+        else:
+            return text  # just the latest turn; its fields are already clipped
