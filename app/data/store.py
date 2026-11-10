@@ -1,0 +1,178 @@
+"""DatasetStore: ingest uploaded CSVs and describe them.
+
+Upload flow:
+    raw CSV bytes
+      → DuckDB `read_csv` (fast, auto-detects delimiter, header and column types)
+      → saved as Parquet  (typed, compressed, quick to load in the sandbox)
+      → profiled with DuckDB `SUMMARIZE` (min/max/null%/distinct per column)
+      → metadata saved as JSON next to the Parquet file
+
+On-disk layout:
+    uploads/<dataset_id>/data.parquet
+    uploads/<dataset_id>/meta.json
+
+Why convert to Parquet instead of keeping the CSV? The sandbox must reload the
+data on every question. Parquet keeps the column types DuckDB inferred (dates
+stay dates), so the schema shown to the LLM matches the `df` its code receives.
+
+The `dataset_id` is a random UUID we generate, and is checked against a strict
+regex before it is ever used in a path, which prevents path-traversal attacks
+like dataset_id="../../etc".
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
+from typing import Any
+
+import duckdb
+
+from app.models import ColumnProfile, DatasetInfo
+
+_DATASET_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+PREVIEW_ROWS = 5
+
+
+class DatasetNotFoundError(LookupError):
+    pass
+
+
+class InvalidDatasetError(ValueError):
+    """The upload could not be parsed as a usable CSV."""
+
+
+class DatasetStore:
+    def __init__(self, base_dir: Path) -> None:
+        self.base_dir = Path(base_dir)
+        self.base_dir.mkdir(parents=True, exist_ok=True)
+
+    # ------------------------------------------------------------------ write
+
+    def save_csv(self, filename: str, content: bytes) -> DatasetInfo:
+        """Validate, convert and profile an uploaded CSV. Returns its metadata."""
+        if not content.strip():
+            raise InvalidDatasetError("The uploaded file is empty.")
+
+        dataset_id = uuid.uuid4().hex
+        dataset_dir = self.base_dir / dataset_id
+        dataset_dir.mkdir(parents=True)
+
+        try:
+            # DuckDB reads from a path, so write the bytes to a temp file first.
+            with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp:
+                tmp.write(content)
+                csv_path = Path(tmp.name)
+            try:
+                info = self._ingest(dataset_id, filename, csv_path, dataset_dir)
+            finally:
+                csv_path.unlink(missing_ok=True)
+        except Exception:
+            # Don't leave half-written datasets behind.
+            shutil.rmtree(dataset_dir, ignore_errors=True)
+            raise
+
+        (dataset_dir / "meta.json").write_text(info.model_dump_json(indent=2))
+        return info
+
+    def _ingest(
+        self, dataset_id: str, filename: str, csv_path: Path, dataset_dir: Path
+    ) -> DatasetInfo:
+        con = duckdb.connect()  # in-memory database, discarded afterwards
+        try:
+            try:
+                rel = con.read_csv(str(csv_path))
+                rel.create_view("data")
+                n_rows: int = con.sql("SELECT COUNT(*) FROM data").fetchall()[0][0]
+            except duckdb.Error as exc:
+                raise InvalidDatasetError(f"Could not parse CSV: {exc}") from exc
+
+            if n_rows == 0:
+                raise InvalidDatasetError("The CSV has a header but no data rows.")
+
+            con.sql("SELECT * FROM data").write_parquet(str(dataset_dir / "data.parquet"))
+
+            columns = self._profile(con)
+            preview_df = con.sql(f"SELECT * FROM data LIMIT {PREVIEW_ROWS}").df()
+            # to_json → json.loads turns NaN into null and timestamps into ISO
+            # strings, so the preview is always valid JSON.
+            preview: list[dict[str, Any]] = json.loads(
+                preview_df.to_json(orient="records", date_format="iso")
+            )
+        finally:
+            con.close()
+
+        return DatasetInfo(
+            dataset_id=dataset_id,
+            filename=filename,
+            n_rows=n_rows,
+            n_columns=len(columns),
+            columns=columns,
+            preview=preview,
+        )
+
+    @staticmethod
+    def _profile(con: duckdb.DuckDBPyConnection) -> list[ColumnProfile]:
+        """One row of stats per column, via DuckDB's built-in SUMMARIZE."""
+        summary = con.sql("SUMMARIZE data").df()
+        profiles: list[ColumnProfile] = []
+        for row in summary.to_dict(orient="records"):
+            null_pct = row.get("null_percentage")
+            profiles.append(
+                ColumnProfile(
+                    name=str(row["column_name"]),
+                    dtype=str(row["column_type"]),
+                    null_percent=_to_float(null_pct),
+                    approx_unique=_to_int(row.get("approx_unique")),
+                    min=_short_str(row.get("min")),
+                    max=_short_str(row.get("max")),
+                )
+            )
+        return profiles
+
+    # ------------------------------------------------------------------- read
+
+    def get(self, dataset_id: str) -> DatasetInfo:
+        meta_path = self._dataset_dir(dataset_id) / "meta.json"
+        if not meta_path.exists():
+            raise DatasetNotFoundError(dataset_id)
+        return DatasetInfo.model_validate_json(meta_path.read_text())
+
+    def data_path(self, dataset_id: str) -> Path:
+        path = self._dataset_dir(dataset_id) / "data.parquet"
+        if not path.exists():
+            raise DatasetNotFoundError(dataset_id)
+        return path
+
+    def _dataset_dir(self, dataset_id: str) -> Path:
+        if not _DATASET_ID_RE.fullmatch(dataset_id):
+            # Same error as "missing", so we don't reveal anything about the filesystem.
+            raise DatasetNotFoundError(dataset_id)
+        return self.base_dir / dataset_id
+
+
+# --- small helpers: SUMMARIZE returns mixed types (and NaN/None) ------------
+
+
+def _to_float(value: Any) -> float | None:
+    try:
+        f = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if f != f else round(f, 2)  # f != f is True only for NaN
+
+
+def _to_int(value: Any) -> int | None:
+    f = _to_float(value)
+    return None if f is None else int(f)
+
+
+def _short_str(value: Any, limit: int = 60) -> str | None:
+    if value is None or (isinstance(value, float) and value != value):
+        return None
+    text = str(value)
+    return text if len(text) <= limit else text[: limit - 1] + "…"

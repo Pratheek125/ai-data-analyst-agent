@@ -1,0 +1,58 @@
+"""FastAPI application factory.
+
+`create_app()` builds the long-lived objects (settings, LLM client, dataset
+store, executor, service) once at startup and stores them on `app.state`.
+Routes fetch them through small dependency functions (see deps.py).
+
+Why a factory function instead of a module-level `app = FastAPI()` that wires
+everything at import time? Tests can call `create_app(settings=..., llm=...)`
+to get a fully isolated app with a fake LLM and a temp upload folder.
+
+Run with:  uvicorn app.api.main:create_app --factory --reload
+(`--factory` tells uvicorn to call create_app() itself, so merely importing this
+module, e.g. in tests, has no side effects.)
+"""
+
+from __future__ import annotations
+
+import logging
+
+from fastapi import FastAPI
+
+from app.api.routes import router
+from app.config import Settings, get_settings
+from app.data.store import DatasetStore
+from app.executor.sandbox import CodeExecutor
+from app.llm import LLMClient, create_llm_client
+from app.services.analyst import AnalystService
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    # Fail fast at startup if the config is wrong (e.g. provider set but key missing),
+    # rather than on the first user request.
+    llm = llm or create_llm_client(settings)
+
+    app = FastAPI(
+        title="AI Data Analyst Agent",
+        version="0.1.0",
+        description=(
+            "Upload a CSV, ask questions in plain English, get answers computed with pandas."
+        ),
+    )
+
+    store = DatasetStore(settings.upload_dir)
+    executor = CodeExecutor(
+        timeout_seconds=settings.exec_timeout_seconds,
+        memory_limit_mb=settings.exec_memory_limit_mb,
+        max_result_rows=settings.exec_max_result_rows,
+    )
+    app.state.settings = settings
+    app.state.store = store
+    app.state.analyst = AnalystService(llm=llm, store=store, executor=executor)
+
+    app.include_router(router)
+    logger.info("Started with LLM provider=%s model=%s", llm.provider, llm.model)
+    return app

@@ -1,0 +1,601 @@
+order_id,order_date,region,customer_segment,category,product,units,unit_price,discount_pct,revenue
+ORD-10001,2024-01-05,East,Corporate,Furniture,Office Chair,5,178.42,0,892.1
+ORD-10002,2024-01-07,South,Corporate,Furniture,Bookshelf,3,120.43,10,325.16
+ORD-10003,2024-01-08,North,Small Business,Furniture,Bookshelf,3,131.76,0,395.28
+ORD-10004,2024-01-11,South,Corporate,Furniture,Standing Desk,5,381.38,0,1906.9
+ORD-10005,2024-01-11,West,Consumer,Electronics,Laptop,3,806.41,0,2419.23
+ORD-10006,2024-01-12,East,Small Business,Stationery,Notebook Pack,18,10.82,15,165.55
+ORD-10007,2024-01-14,North,Small Business,Stationery,Notebook Pack,4,11.75,0,47.0
+ORD-10008,2024-01-14,North,Corporate,Electronics,Headphones,4,95.34,10,343.22
+ORD-10009,2024-01-14,North,Small Business,Furniture,Bookshelf,5,122.69,0,613.45
+ORD-10010,2024-01-15,East,Consumer,Furniture,Office Chair,2,173.19,0,346.38
+ORD-10011,2024-01-15,North,Consumer,Furniture,Office Chair,4,183.32,5,696.62
+ORD-10012,2024-01-16,East,Consumer,Furniture,Standing Desk,4,419.21,0,1676.84
+ORD-10013,2024-01-16,North,Consumer,Stationery,Notebook Pack,29,12.13,10,316.59
+ORD-10014,2024-01-17,East,Consumer,Furniture,Bookshelf,1,130.37,0,130.37
+ORD-10015,2024-01-17,South,Consumer,Electronics,Headphones,4,103.53,0,414.12
+ORD-10016,2024-01-17,South,Corporate,Electronics,Monitor,4,214.69,10,772.88
+ORD-10017,2024-01-20,South,Corporate,Electronics,Headphones,3,100.78,10,272.11
+ORD-10018,2024-01-20,North,Small Business,Stationery,Notebook Pack,17,12.65,10,193.55
+ORD-10019,2024-01-23,East,Corporate,Stationery,Notebook Pack,29,11.36,0,329.44
+ORD-10020,2024-01-24,North,Small Business,Electronics,Laptop,3,934.31,0,2802.93
+ORD-10021,2024-01-24,East,Consumer,Electronics,Monitor,3,237.57,10,641.44
+ORD-10022,2024-01-24,East,Consumer,Stationery,Notebook Pack,5,12.9,0,64.5
+ORD-10023,2024-01-25,South,Consumer,Electronics,Monitor,2,225.61,15,383.54
+ORD-10024,2024-01-26,South,Consumer,Electronics,Headphones,5,93.73,15,398.35
+ORD-10025,2024-01-26,South,Consumer,Stationery,Printer Paper,15,25.25,5,359.81
+ORD-10026,2024-01-27,South,Consumer,Stationery,Notebook Pack,20,12.54,0,250.8
+ORD-10027,2024-01-28,West,Corporate,Furniture,Bookshelf,1,128.12,0,128.12
+ORD-10028,2024-01-28,West,Corporate,Electronics,Laptop,2,810.39,0,1620.78
+ORD-10029,2024-01-30,East,Corporate,Stationery,Printer Paper,6,26.76,0,160.56
+ORD-10030,2024-01-30,East,Consumer,Stationery,Printer Paper,27,27.34,10,664.36
+ORD-10031,2024-01-30,East,Consumer,Furniture,Office Chair,1,178.43,0,178.43
+ORD-10032,2024-01-31,North,Corporate,Electronics,Headphones,4,85.54,5,325.05
+ORD-10033,2024-01-31,East,Consumer,Stationery,Notebook Pack,33,11.49,15,322.29
+ORD-10034,2024-02-01,West,Consumer,Furniture,Office Chair,4,176.02,10,633.67
+ORD-10035,2024-02-01,North,Consumer,Stationery,Printer Paper,33,23.51,10,698.25
+ORD-10036,2024-02-02,East,Consumer,Stationery,Pen Set,29,8.97,10,234.12
+ORD-10037,2024-02-02,West,Small Business,Stationery,Pen Set,3,8.15,0,24.45
+ORD-10038,2024-02-05,East,Corporate,Stationery,Pen Set,3,8.14,0,24.42
+ORD-10039,2024-02-05,North,Consumer,Stationery,Printer Paper,37,22.54,15,708.88
+ORD-10040,2024-02-08,West,Small Business,Stationery,Pen Set,36,7.82,15,239.29
+ORD-10041,2024-02-08,North,Corporate,Electronics,Laptop,1,835.11,15,709.84
+ORD-10042,2024-02-08,South,Corporate,Furniture,Bookshelf,5,136.99,10,616.46
+ORD-10043,2024-02-09,East,Consumer,Furniture,Bookshelf,5,128.16,5,608.76
+ORD-10044,2024-02-09,East,Corporate,Furniture,Bookshelf,3,141.55,15,360.95
+ORD-10045,2024-02-09,North,Small Business,Furniture,Bookshelf,1,130.05,0,130.05
+ORD-10046,2024-02-10,West,Consumer,Stationery,Printer Paper,19,26.65,10,455.71
+ORD-10047,2024-02-10,West,Consumer,Stationery,Notebook Pack,40,12.44,5,472.72
+ORD-10048,2024-02-10,East,Consumer,Furniture,Bookshelf,3,124.97,10,337.42
+ORD-10049,2024-02-11,North,Corporate,Furniture,Bookshelf,5,120.86,0,604.3
+ORD-10050,2024-02-11,North,Corporate,Stationery,Printer Paper,29,25.14,0,729.06
+ORD-10051,2024-02-12,North,Consumer,Stationery,Notebook Pack,9,12.88,0,115.92
+ORD-10052,2024-02-12,East,Consumer,Stationery,Notebook Pack,6,11.83,0,70.98
+ORD-10053,2024-02-12,North,Consumer,Furniture,Standing Desk,2,409.92,15,696.86
+ORD-10054,2024-02-13,East,Corporate,Stationery,Printer Paper,24,22.84,10,493.34
+ORD-10055,2024-02-13,South,Consumer,Electronics,Monitor,2,213.33,0,426.66
+ORD-10056,2024-02-14,East,Small Business,Furniture,Bookshelf,3,135.45,10,365.71
+ORD-10057,2024-02-14,North,Corporate,Stationery,Pen Set,8,8.97,0,71.76
+ORD-10058,2024-02-14,North,Corporate,Stationery,Printer Paper,30,22.54,0,676.2
+ORD-10059,2024-02-15,West,Consumer,Furniture,Office Chair,5,188.59,0,942.95
+ORD-10060,2024-02-16,South,Consumer,Stationery,Printer Paper,25,23.42,5,556.23
+ORD-10061,2024-02-16,East,Small Business,Furniture,Standing Desk,5,425.24,15,1807.27
+ORD-10062,2024-02-17,North,Consumer,Furniture,Office Chair,2,176.63,5,335.6
+ORD-10063,2024-02-17,East,Consumer,Furniture,Bookshelf,5,142.62,5,677.44
+ORD-10064,2024-02-18,West,Small Business,Stationery,Printer Paper,25,23.92,15,508.3
+ORD-10065,2024-02-18,West,Consumer,Stationery,Printer Paper,3,23.65,15,60.31
+ORD-10066,2024-02-18,West,Consumer,Electronics,Headphones,4,102.96,0,411.84
+ORD-10067,2024-02-18,East,Corporate,Electronics,Laptop,2,846.06,0,1692.12
+ORD-10068,2024-02-18,East,Consumer,Electronics,Laptop,1,909.84,15,773.36
+ORD-10069,2024-02-20,South,Consumer,Furniture,Bookshelf,5,140.44,15,596.87
+ORD-10070,2024-02-20,South,Consumer,Stationery,Pen Set,21,9.2,0,193.2
+ORD-10071,2024-02-21,North,Consumer,Stationery,Notebook Pack,18,11.89,0,214.02
+ORD-10072,2024-02-21,South,Consumer,Electronics,Headphones,1,96.7,5,91.86
+ORD-10073,2024-02-21,West,Small Business,Electronics,Monitor,5,232.3,0,1161.5
+ORD-10074,2024-02-22,North,Small Business,Stationery,Printer Paper,8,23.93,0,191.44
+ORD-10075,2024-02-22,East,Corporate,Electronics,Headphones,1,89.06,5,84.61
+ORD-10076,2024-02-22,East,Corporate,Electronics,Laptop,1,825.17,0,825.17
+ORD-10077,2024-02-22,South,Consumer,Furniture,Office Chair,3,193.49,0,580.47
+ORD-10078,2024-02-22,South,Corporate,Stationery,Printer Paper,15,26.21,10,353.84
+ORD-10079,2024-02-23,North,Consumer,Electronics,Monitor,3,205.48,5,585.62
+ORD-10080,2024-02-23,East,Consumer,Stationery,Notebook Pack,38,11.96,10,409.03
+ORD-10081,2024-02-24,East,Consumer,Stationery,Notebook Pack,15,11.22,15,143.06
+ORD-10082,2024-02-24,North,Corporate,Furniture,Office Chair,4,182.59,10,657.32
+ORD-10083,2024-02-25,East,Small Business,Furniture,Bookshelf,5,126.56,0,632.8
+ORD-10084,2024-02-25,South,Consumer,Electronics,Headphones,1,88.62,5,84.19
+ORD-10085,2024-02-27,East,Consumer,Electronics,Monitor,2,222.01,0,444.02
+ORD-10086,2024-02-27,North,Consumer,Electronics,Laptop,4,869.54,0,3478.16
+ORD-10087,2024-02-27,East,Small Business,Stationery,Notebook Pack,10,11.16,10,100.44
+ORD-10088,2024-02-28,North,Consumer,Stationery,Printer Paper,18,26.34,0,474.12
+ORD-10089,2024-02-28,West,Corporate,Electronics,Headphones,3,87.55,0,262.65
+ORD-10090,2024-02-28,South,Corporate,Stationery,Pen Set,8,8.75,0,70.0
+ORD-10091,2024-02-28,East,Consumer,Furniture,Bookshelf,4,119.88,15,407.59
+ORD-10092,2024-02-28,West,Corporate,Stationery,Notebook Pack,2,13.12,0,26.24
+ORD-10093,2024-02-29,North,Consumer,Furniture,Office Chair,5,162.09,0,810.45
+ORD-10094,2024-03-01,East,Corporate,Furniture,Office Chair,3,166.21,0,498.63
+ORD-10095,2024-03-02,West,Corporate,Furniture,Office Chair,3,166.3,10,449.01
+ORD-10096,2024-03-03,South,Consumer,Electronics,Laptop,2,836.37,10,1505.47
+ORD-10097,2024-03-04,South,Small Business,Furniture,Bookshelf,4,140.13,15,476.44
+ORD-10098,2024-03-05,North,Consumer,Stationery,Pen Set,7,9.13,10,57.52
+ORD-10099,2024-03-05,South,Small Business,Electronics,Monitor,2,232.25,0,464.5
+ORD-10100,2024-03-06,West,Consumer,Electronics,Laptop,3,826.99,0,2480.97
+ORD-10101,2024-03-06,South,Small Business,Electronics,Headphones,1,103.53,10,93.18
+ORD-10102,2024-03-06,West,Corporate,Electronics,Monitor,4,226.93,10,816.95
+ORD-10103,2024-03-07,East,Corporate,Furniture,Standing Desk,2,440.26,10,792.47
+ORD-10104,2024-03-07,North,Consumer,Furniture,Bookshelf,2,140.89,0,281.78
+ORD-10105,2024-03-07,South,Consumer,Stationery,Pen Set,32,7.84,5,238.34
+ORD-10106,2024-03-08,North,Consumer,Stationery,Pen Set,16,8.98,5,136.5
+ORD-10107,2024-03-08,North,Consumer,Electronics,Monitor,3,212.38,5,605.28
+ORD-10108,2024-03-08,East,Corporate,Furniture,Office Chair,2,187.61,0,375.22
+ORD-10109,2024-03-08,East,Consumer,Stationery,Pen Set,5,8.04,0,40.2
+ORD-10110,2024-03-08,North,Corporate,Furniture,Office Chair,1,183.23,0,183.23
+ORD-10111,2024-03-09,East,Consumer,Furniture,Standing Desk,1,452.74,15,384.83
+ORD-10112,2024-03-09,South,Corporate,Stationery,Pen Set,10,8.42,10,75.78
+ORD-10113,2024-03-10,East,Corporate,Stationery,Notebook Pack,30,11.69,15,298.09
+ORD-10114,2024-03-10,West,Consumer,Stationery,Printer Paper,37,22.64,0,837.68
+ORD-10115,2024-03-11,North,Consumer,Electronics,Monitor,1,211.59,5,201.01
+ORD-10116,2024-03-11,North,Small Business,Stationery,Printer Paper,24,24.49,15,499.6
+ORD-10117,2024-03-12,North,Consumer,Stationery,Pen Set,21,9.24,0,194.04
+ORD-10118,2024-03-12,East,Corporate,Stationery,Printer Paper,19,23.67,15,382.27
+ORD-10119,2024-03-12,East,Corporate,Furniture,Office Chair,3,185.21,0,555.63
+ORD-10120,2024-03-12,North,Small Business,Electronics,Monitor,1,200.71,0,200.71
+ORD-10121,2024-03-13,East,Small Business,Electronics,Monitor,1,205.3,0,205.3
+ORD-10122,2024-03-13,West,Corporate,Furniture,Standing Desk,1,381.69,0,381.69
+ORD-10123,2024-03-14,East,Corporate,Furniture,Standing Desk,2,398.72,10,717.7
+ORD-10124,2024-03-14,West,Consumer,Furniture,Bookshelf,3,136.09,0,408.27
+ORD-10125,2024-03-15,West,Consumer,Furniture,Office Chair,5,176.83,15,751.53
+ORD-10126,2024-03-15,East,Consumer,Electronics,Headphones,1,90.95,5,86.4
+ORD-10127,2024-03-15,North,Small Business,Electronics,Laptop,3,799.68,10,2159.14
+ORD-10128,2024-03-16,West,Small Business,Stationery,Notebook Pack,6,13.07,0,78.42
+ORD-10129,2024-03-17,East,Consumer,Stationery,Printer Paper,39,25.14,0,980.46
+ORD-10130,2024-03-17,East,Consumer,Electronics,Laptop,5,870.26,0,4351.3
+ORD-10131,2024-03-19,North,Small Business,Stationery,Notebook Pack,12,12.56,15,128.11
+ORD-10132,2024-03-19,South,Corporate,Electronics,Monitor,2,239.86,15,407.76
+ORD-10133,2024-03-19,West,Consumer,Furniture,Office Chair,3,170.28,10,459.76
+ORD-10134,2024-03-20,North,Small Business,Furniture,Office Chair,3,165.68,5,472.19
+ORD-10135,2024-03-21,South,Consumer,Electronics,Laptop,4,841.59,10,3029.72
+ORD-10136,2024-03-21,West,Corporate,Electronics,Headphones,3,95.17,0,285.51
+ORD-10137,2024-03-22,East,Consumer,Furniture,Bookshelf,5,135.75,0,678.75
+ORD-10138,2024-03-24,East,Consumer,Electronics,Headphones,5,100.87,0,504.35
+ORD-10139,2024-03-24,North,Small Business,Furniture,Standing Desk,1,401.95,5,381.85
+ORD-10140,2024-03-25,West,Small Business,Furniture,Standing Desk,5,451.28,5,2143.58
+ORD-10141,2024-03-25,South,Consumer,Furniture,Office Chair,5,168.28,0,841.4
+ORD-10142,2024-03-26,North,Consumer,Furniture,Standing Desk,1,381.86,0,381.86
+ORD-10143,2024-03-26,West,Corporate,Furniture,Bookshelf,2,123.63,0,247.26
+ORD-10144,2024-03-26,East,Consumer,Stationery,Notebook Pack,32,12.92,0,413.44
+ORD-10145,2024-03-26,West,Small Business,Electronics,Monitor,2,228.63,0,457.26
+ORD-10146,2024-03-27,East,Consumer,Electronics,Monitor,3,220.68,15,562.73
+ORD-10147,2024-03-27,East,Small Business,Electronics,Monitor,5,225.86,10,1016.37
+ORD-10148,2024-03-27,North,Consumer,Electronics,Headphones,4,100.42,0,401.68
+ORD-10149,2024-03-29,North,Consumer,Stationery,Pen Set,5,7.68,0,38.4
+ORD-10150,2024-03-30,South,Consumer,Furniture,Standing Desk,4,424.03,0,1696.12
+ORD-10151,2024-03-30,West,Consumer,Electronics,Monitor,1,203.8,0,203.8
+ORD-10152,2024-03-30,East,Small Business,Electronics,Headphones,4,95.62,0,382.48
+ORD-10153,2024-03-30,South,Corporate,Electronics,Laptop,3,826.24,15,2106.91
+ORD-10154,2024-03-31,West,Small Business,Electronics,Laptop,4,898.95,0,3595.8
+ORD-10155,2024-04-01,East,Corporate,Stationery,Printer Paper,35,25.97,0,908.95
+ORD-10156,2024-04-02,North,Small Business,Furniture,Standing Desk,3,455.41,0,1366.23
+ORD-10157,2024-04-02,North,Small Business,Furniture,Standing Desk,1,417.55,15,354.92
+ORD-10158,2024-04-03,East,Consumer,Furniture,Bookshelf,1,122.78,0,122.78
+ORD-10159,2024-04-05,West,Corporate,Stationery,Notebook Pack,6,12.65,0,75.9
+ORD-10160,2024-04-06,South,Small Business,Stationery,Printer Paper,14,24.9,0,348.6
+ORD-10161,2024-04-07,East,Small Business,Furniture,Standing Desk,1,437.54,0,437.54
+ORD-10162,2024-04-07,East,Corporate,Electronics,Monitor,4,202.03,0,808.12
+ORD-10163,2024-04-07,East,Small Business,Electronics,Laptop,3,829.12,10,2238.62
+ORD-10164,2024-04-07,East,Corporate,Stationery,Notebook Pack,36,12.53,15,383.42
+ORD-10165,2024-04-08,West,Small Business,Electronics,Monitor,1,227.1,0,227.1
+ORD-10166,2024-04-08,North,Consumer,Furniture,Office Chair,5,178.15,5,846.21
+ORD-10167,2024-04-08,West,Corporate,Furniture,Office Chair,4,171.95,10,619.02
+ORD-10168,2024-04-08,East,Corporate,Electronics,Monitor,3,205.15,5,584.68
+ORD-10169,2024-04-10,West,Consumer,Stationery,Pen Set,7,7.88,0,55.16
+ORD-10170,2024-04-12,West,Corporate,Electronics,Headphones,3,86.49,5,246.5
+ORD-10171,2024-04-12,North,Corporate,Electronics,Monitor,2,235.52,5,447.49
+ORD-10172,2024-04-12,North,Corporate,Stationery,Printer Paper,12,25.91,10,279.83
+ORD-10173,2024-04-14,East,Consumer,Furniture,Bookshelf,2,123.91,0,247.82
+ORD-10174,2024-04-15,East,Consumer,Electronics,Laptop,5,824.64,0,4123.2
+ORD-10175,2024-04-16,North,Corporate,Furniture,Office Chair,3,185.78,0,557.34
+ORD-10176,2024-04-17,West,Corporate,Stationery,Notebook Pack,40,12.33,5,468.54
+ORD-10177,2024-04-18,North,Small Business,Stationery,Pen Set,21,8.22,5,163.99
+ORD-10178,2024-04-18,North,Corporate,Electronics,Headphones,3,91.0,0,273.0
+ORD-10179,2024-04-18,West,Corporate,Furniture,Office Chair,1,188.89,5,179.45
+ORD-10180,2024-04-18,South,Corporate,Stationery,Pen Set,18,8.2,0,147.6
+ORD-10181,2024-04-19,West,Small Business,Stationery,Printer Paper,17,23.16,0,393.72
+ORD-10182,2024-04-19,West,Consumer,Electronics,Headphones,4,97.21,5,369.4
+ORD-10183,2024-04-19,East,Corporate,Furniture,Office Chair,2,186.4,0,372.8
+ORD-10184,2024-04-20,South,Consumer,Stationery,Notebook Pack,29,12.93,5,356.22
+ORD-10185,2024-04-21,North,Small Business,Electronics,Monitor,1,216.64,15,184.14
+ORD-10186,2024-04-22,West,Consumer,Electronics,Laptop,5,846.26,0,4231.3
+ORD-10187,2024-04-23,West,Consumer,Electronics,Laptop,5,816.28,15,3469.19
+ORD-10188,2024-04-23,East,Consumer,Electronics,Headphones,1,90.45,10,81.41
+ORD-10189,2024-04-24,East,Corporate,Electronics,Laptop,1,931.34,5,884.77
+ORD-10190,2024-04-24,East,Corporate,Furniture,Standing Desk,5,445.63,0,2228.15
+ORD-10191,2024-04-25,North,Corporate,Stationery,Printer Paper,25,24.75,5,587.81
+ORD-10192,2024-04-25,North,Corporate,Stationery,Notebook Pack,36,11.68,5,399.46
+ORD-10193,2024-04-25,East,Corporate,Electronics,Headphones,2,86.97,0,173.94
+ORD-10194,2024-04-26,South,Small Business,Furniture,Office Chair,1,185.76,5,176.47
+ORD-10195,2024-04-26,East,Consumer,Electronics,Monitor,4,241.05,15,819.57
+ORD-10196,2024-04-26,South,Corporate,Stationery,Printer Paper,4,26.7,10,96.12
+ORD-10197,2024-04-26,East,Consumer,Electronics,Headphones,3,104.01,5,296.43
+ORD-10198,2024-04-27,North,Consumer,Furniture,Office Chair,1,164.56,15,139.88
+ORD-10199,2024-04-29,South,Corporate,Stationery,Pen Set,2,8.7,10,15.66
+ORD-10200,2024-04-30,North,Corporate,Stationery,Notebook Pack,8,13.06,10,94.03
+ORD-10201,2024-04-30,North,Consumer,Furniture,Standing Desk,2,445.75,0,891.5
+ORD-10202,2024-05-01,North,Small Business,Electronics,Headphones,2,102.25,0,204.5
+ORD-10203,2024-05-01,South,Small Business,Stationery,Pen Set,2,8.26,10,14.87
+ORD-10204,2024-05-01,East,Corporate,Furniture,Standing Desk,3,449.48,5,1281.02
+ORD-10205,2024-05-02,South,Small Business,Furniture,Standing Desk,4,453.93,0,1815.72
+ORD-10206,2024-05-02,East,Consumer,Stationery,Pen Set,25,7.84,5,186.2
+ORD-10207,2024-05-04,North,Consumer,Stationery,Printer Paper,11,25.93,0,285.23
+ORD-10208,2024-05-04,South,Small Business,Furniture,Bookshelf,4,124.29,5,472.3
+ORD-10209,2024-05-05,East,Corporate,Electronics,Monitor,3,236.79,0,710.37
+ORD-10210,2024-05-05,East,Consumer,Electronics,Monitor,4,203.1,10,731.16
+ORD-10211,2024-05-06,North,Corporate,Furniture,Office Chair,1,184.37,0,184.37
+ORD-10212,2024-05-06,West,Consumer,Electronics,Headphones,1,86.46,5,82.14
+ORD-10213,2024-05-07,West,Corporate,Electronics,Monitor,3,232.33,5,662.14
+ORD-10214,2024-05-07,East,Small Business,Electronics,Monitor,4,203.87,5,774.71
+ORD-10215,2024-05-08,North,Consumer,Electronics,Laptop,1,872.83,0,872.83
+ORD-10216,2024-05-10,West,Consumer,Furniture,Office Chair,3,185.28,5,528.05
+ORD-10217,2024-05-11,North,Consumer,Furniture,Office Chair,4,197.59,0,790.36
+ORD-10218,2024-05-12,West,Corporate,Furniture,Bookshelf,3,139.89,15,356.72
+ORD-10219,2024-05-13,North,Corporate,Electronics,Headphones,5,103.79,0,518.95
+ORD-10220,2024-05-14,East,Consumer,Stationery,Pen Set,30,8.1,0,243.0
+ORD-10221,2024-05-16,West,Consumer,Stationery,Printer Paper,9,27.14,5,232.05
+ORD-10222,2024-05-16,North,Corporate,Furniture,Bookshelf,3,132.14,10,356.78
+ORD-10223,2024-05-16,East,Small Business,Stationery,Printer Paper,4,26.32,0,105.28
+ORD-10224,2024-05-17,North,Consumer,Electronics,Monitor,1,212.74,5,202.1
+ORD-10225,2024-05-19,North,Consumer,Electronics,Headphones,1,97.2,10,87.48
+ORD-10226,2024-05-20,South,Small Business,Furniture,Standing Desk,1,426.17,10,383.55
+ORD-10227,2024-05-20,East,Corporate,Electronics,Monitor,3,209.02,0,627.06
+ORD-10228,2024-05-20,North,Consumer,Stationery,Notebook Pack,25,12.84,5,304.95
+ORD-10229,2024-05-21,East,Consumer,Stationery,Notebook Pack,10,12.28,15,104.38
+ORD-10230,2024-05-22,South,Consumer,Furniture,Bookshelf,5,127.39,10,573.26
+ORD-10231,2024-05-22,West,Consumer,Electronics,Headphones,5,93.78,5,445.45
+ORD-10232,2024-05-22,North,Consumer,Electronics,Monitor,5,202.48,10,911.16
+ORD-10233,2024-05-23,West,Small Business,Electronics,Laptop,3,801.94,5,2285.53
+ORD-10234,2024-05-24,North,Consumer,Electronics,Monitor,2,211.03,0,422.06
+ORD-10235,2024-05-25,West,Consumer,Stationery,Pen Set,35,8.54,0,298.9
+ORD-10236,2024-05-26,North,Consumer,Furniture,Office Chair,3,174.09,10,470.04
+ORD-10237,2024-05-27,West,Corporate,Furniture,Standing Desk,4,383.98,0,1535.92
+ORD-10238,2024-05-27,East,Small Business,Stationery,Pen Set,8,8.45,0,67.6
+ORD-10239,2024-05-27,South,Consumer,Stationery,Notebook Pack,36,10.89,0,392.04
+ORD-10240,2024-05-27,West,Consumer,Stationery,Printer Paper,11,22.87,0,251.57
+ORD-10241,2024-05-28,North,Small Business,Electronics,Laptop,1,815.73,10,734.16
+ORD-10242,2024-05-30,East,Corporate,Stationery,Pen Set,9,7.88,10,63.83
+ORD-10243,2024-05-31,West,Corporate,Stationery,Printer Paper,9,23.46,15,179.47
+ORD-10244,2024-05-31,North,Corporate,Furniture,Standing Desk,4,411.99,15,1400.77
+ORD-10245,2024-06-01,South,Consumer,Furniture,Standing Desk,2,435.98,5,828.36
+ORD-10246,2024-06-01,East,Consumer,Furniture,Office Chair,1,163.79,10,147.41
+ORD-10247,2024-06-02,South,Corporate,Furniture,Bookshelf,5,138.54,10,623.43
+ORD-10248,2024-06-02,East,Corporate,Electronics,Headphones,5,90.07,5,427.83
+ORD-10249,2024-06-02,East,Corporate,Electronics,Laptop,1,768.84,0,768.84
+ORD-10250,2024-06-02,East,Consumer,Stationery,Printer Paper,21,26.06,10,492.53
+ORD-10251,2024-06-03,East,Corporate,Stationery,Notebook Pack,7,12.39,0,86.73
+ORD-10252,2024-06-04,East,Corporate,Electronics,Monitor,2,203.21,5,386.1
+ORD-10253,2024-06-04,North,Small Business,Electronics,Headphones,2,91.63,15,155.77
+ORD-10254,2024-06-04,East,Small Business,Furniture,Standing Desk,3,448.8,15,1144.44
+ORD-10255,2024-06-06,West,Consumer,Furniture,Office Chair,1,170.67,10,153.6
+ORD-10256,2024-06-06,South,Small Business,Electronics,Monitor,2,221.31,0,442.62
+ORD-10257,2024-06-07,East,Consumer,Electronics,Monitor,5,238.52,0,1192.6
+ORD-10258,2024-06-08,North,Consumer,Furniture,Bookshelf,1,132.03,0,132.03
+ORD-10259,2024-06-09,West,Corporate,Electronics,Laptop,1,864.31,10,777.88
+ORD-10260,2024-06-09,South,Corporate,Stationery,Notebook Pack,10,11.79,0,117.9
+ORD-10261,2024-06-09,East,Corporate,Furniture,Bookshelf,3,120.57,0,361.71
+ORD-10262,2024-06-10,West,Consumer,Electronics,Monitor,1,218.16,10,196.34
+ORD-10263,2024-06-10,East,Corporate,Electronics,Headphones,4,86.8,5,329.84
+ORD-10264,2024-06-10,South,Consumer,Furniture,Standing Desk,5,411.45,10,1851.53
+ORD-10265,2024-06-10,West,Small Business,Electronics,Laptop,2,864.8,15,1470.16
+ORD-10266,2024-06-11,North,Corporate,Stationery,Pen Set,18,8.05,0,144.9
+ORD-10267,2024-06-12,East,Small Business,Electronics,Monitor,1,215.08,5,204.33
+ORD-10268,2024-06-14,West,Corporate,Furniture,Standing Desk,1,385.67,15,327.82
+ORD-10269,2024-06-14,East,Corporate,Electronics,Laptop,2,810.11,0,1620.22
+ORD-10270,2024-06-15,South,Consumer,Electronics,Laptop,2,904.71,0,1809.42
+ORD-10271,2024-06-15,North,Consumer,Electronics,Monitor,1,204.85,10,184.37
+ORD-10272,2024-06-17,South,Consumer,Electronics,Headphones,5,87.28,15,370.94
+ORD-10273,2024-06-18,North,Consumer,Electronics,Monitor,4,202.39,5,769.08
+ORD-10274,2024-06-18,North,Corporate,Stationery,Notebook Pack,7,10.83,0,75.81
+ORD-10275,2024-06-18,West,Consumer,Furniture,Office Chair,1,188.85,0,188.85
+ORD-10276,2024-06-18,West,Consumer,Furniture,Bookshelf,3,132.22,5,376.83
+ORD-10277,2024-06-19,South,Consumer,Electronics,Headphones,3,97.56,0,292.68
+ORD-10278,2024-06-21,East,Small Business,Furniture,Standing Desk,3,450.37,0,1351.11
+ORD-10279,2024-06-22,East,Small Business,Electronics,Headphones,4,104.14,5,395.73
+ORD-10280,2024-06-22,West,Corporate,Electronics,Headphones,4,98.65,0,394.6
+ORD-10281,2024-06-23,North,Consumer,Electronics,Headphones,1,90.3,5,85.78
+ORD-10282,2024-06-24,North,Consumer,Electronics,Monitor,5,226.43,0,1132.15
+ORD-10283,2024-06-25,North,Small Business,Furniture,Bookshelf,4,132.76,10,477.94
+ORD-10284,2024-06-25,North,Small Business,Electronics,Headphones,3,86.3,15,220.06
+ORD-10285,2024-06-26,North,Consumer,Stationery,Printer Paper,34,26.41,15,763.25
+ORD-10286,2024-06-27,North,Consumer,Furniture,Bookshelf,2,123.14,0,246.28
+ORD-10287,2024-06-27,East,Corporate,Electronics,Monitor,2,241.69,5,459.21
+ORD-10288,2024-06-28,North,Consumer,Furniture,Office Chair,1,190.12,15,161.6
+ORD-10289,2024-06-28,South,Corporate,Furniture,Standing Desk,1,438.51,0,438.51
+ORD-10290,2024-06-30,South,Consumer,Electronics,Monitor,4,235.92,0,943.68
+ORD-10291,2024-06-30,North,Consumer,Furniture,Standing Desk,5,418.67,0,2093.35
+ORD-10292,2024-07-01,North,Small Business,Stationery,Notebook Pack,33,10.92,0,360.36
+ORD-10293,2024-07-01,South,Corporate,Furniture,Office Chair,5,191.32,5,908.77
+ORD-10294,2024-07-02,West,Consumer,Furniture,Office Chair,4,173.1,0,692.4
+ORD-10295,2024-07-02,North,Small Business,Electronics,Laptop,3,926.08,10,2500.42
+ORD-10296,2024-07-02,South,Consumer,Stationery,Notebook Pack,19,11.18,10,191.18
+ORD-10297,2024-07-03,South,Corporate,Electronics,Monitor,1,198.23,0,198.23
+ORD-10298,2024-07-04,West,Consumer,Furniture,Standing Desk,2,457.9,0,915.8
+ORD-10299,2024-07-05,West,Consumer,Furniture,Office Chair,4,183.98,15,625.53
+ORD-10300,2024-07-05,East,Corporate,Electronics,Laptop,2,908.53,0,1817.06
+ORD-10301,2024-07-06,East,Consumer,Stationery,Notebook Pack,24,10.91,0,261.84
+ORD-10302,2024-07-06,East,Small Business,Stationery,Printer Paper,3,26.3,5,74.95
+ORD-10303,2024-07-07,East,Corporate,Furniture,Standing Desk,1,432.15,0,432.15
+ORD-10304,2024-07-08,East,Corporate,Furniture,Standing Desk,2,414.81,10,746.66
+ORD-10305,2024-07-08,South,Consumer,Stationery,Printer Paper,36,23.03,0,829.08
+ORD-10306,2024-07-09,East,Corporate,Electronics,Headphones,5,86.64,10,389.88
+ORD-10307,2024-07-09,North,Consumer,Electronics,Monitor,5,223.79,0,1118.95
+ORD-10308,2024-07-10,West,Corporate,Furniture,Office Chair,1,173.47,0,173.47
+ORD-10309,2024-07-10,South,Corporate,Furniture,Standing Desk,1,408.0,0,408.0
+ORD-10310,2024-07-10,South,Corporate,Electronics,Laptop,5,899.55,0,4497.75
+ORD-10311,2024-07-10,East,Consumer,Stationery,Printer Paper,39,25.55,0,996.45
+ORD-10312,2024-07-10,North,Corporate,Electronics,Laptop,3,893.66,10,2412.88
+ORD-10313,2024-07-11,West,Consumer,Stationery,Notebook Pack,13,10.98,15,121.33
+ORD-10314,2024-07-12,West,Consumer,Stationery,Notebook Pack,6,12.44,15,63.44
+ORD-10315,2024-07-13,North,Consumer,Electronics,Headphones,2,86.1,15,146.37
+ORD-10316,2024-07-13,West,Corporate,Furniture,Bookshelf,5,117.75,15,500.44
+ORD-10317,2024-07-14,West,Consumer,Stationery,Pen Set,34,8.08,10,247.25
+ORD-10318,2024-07-14,North,Small Business,Stationery,Notebook Pack,10,11.99,0,119.9
+ORD-10319,2024-07-15,East,Small Business,Stationery,Pen Set,26,8.06,15,178.13
+ORD-10320,2024-07-15,South,Consumer,Electronics,Headphones,2,86.72,5,164.77
+ORD-10321,2024-07-15,West,Consumer,Furniture,Office Chair,5,180.3,0,901.5
+ORD-10322,2024-07-15,South,Small Business,Furniture,Office Chair,4,163.57,15,556.14
+ORD-10323,2024-07-15,North,Consumer,Electronics,Headphones,1,95.02,0,95.02
+ORD-10324,2024-07-15,East,Small Business,Electronics,Headphones,2,103.19,0,206.38
+ORD-10325,2024-07-15,North,Small Business,Stationery,Notebook Pack,39,13.0,0,507.0
+ORD-10326,2024-07-16,East,Corporate,Electronics,Laptop,3,835.35,0,2506.05
+ORD-10327,2024-07-17,South,Corporate,Furniture,Bookshelf,2,121.58,10,218.84
+ORD-10328,2024-07-20,East,Consumer,Furniture,Office Chair,4,191.68,0,766.72
+ORD-10329,2024-07-22,South,Corporate,Furniture,Bookshelf,3,136.11,15,347.08
+ORD-10330,2024-07-25,South,Consumer,Stationery,Printer Paper,1,25.79,10,23.21
+ORD-10331,2024-07-26,East,Consumer,Stationery,Notebook Pack,33,11.59,5,363.35
+ORD-10332,2024-07-28,South,Corporate,Furniture,Bookshelf,3,134.42,0,403.26
+ORD-10333,2024-07-28,East,Consumer,Furniture,Bookshelf,5,118.36,15,503.03
+ORD-10334,2024-07-28,North,Consumer,Stationery,Pen Set,9,8.73,0,78.57
+ORD-10335,2024-07-28,North,Consumer,Stationery,Pen Set,10,8.19,15,69.61
+ORD-10336,2024-07-29,North,Small Business,Furniture,Office Chair,3,167.73,15,427.71
+ORD-10337,2024-07-29,North,Consumer,Furniture,Bookshelf,4,139.57,15,474.54
+ORD-10338,2024-07-29,East,Consumer,Furniture,Standing Desk,4,433.0,10,1558.8
+ORD-10339,2024-07-30,West,Small Business,Furniture,Standing Desk,3,383.12,10,1034.42
+ORD-10340,2024-07-31,North,Consumer,Furniture,Bookshelf,5,123.95,0,619.75
+ORD-10341,2024-07-31,North,Small Business,Electronics,Monitor,3,216.78,15,552.79
+ORD-10342,2024-07-31,South,Corporate,Electronics,Laptop,5,785.95,5,3733.26
+ORD-10343,2024-08-01,East,Corporate,Electronics,Monitor,2,217.44,5,413.14
+ORD-10344,2024-08-02,South,Consumer,Stationery,Printer Paper,35,26.5,0,927.5
+ORD-10345,2024-08-02,South,Corporate,Electronics,Headphones,5,92.79,0,463.95
+ORD-10346,2024-08-02,North,Corporate,Electronics,Monitor,5,229.63,0,1148.15
+ORD-10347,2024-08-03,East,Small Business,Furniture,Standing Desk,1,417.51,15,354.88
+ORD-10348,2024-08-04,South,Consumer,Stationery,Notebook Pack,5,11.88,10,53.46
+ORD-10349,2024-08-05,North,Consumer,Stationery,Printer Paper,22,24.26,5,507.03
+ORD-10350,2024-08-05,West,Small Business,Furniture,Standing Desk,4,449.01,0,1796.04
+ORD-10351,2024-08-07,East,Consumer,Stationery,Notebook Pack,24,11.33,0,271.92
+ORD-10352,2024-08-07,North,Consumer,Furniture,Bookshelf,1,130.15,0,130.15
+ORD-10353,2024-08-07,West,Consumer,Furniture,Standing Desk,5,430.17,10,1935.76
+ORD-10354,2024-08-07,South,Corporate,Electronics,Laptop,5,824.98,10,3712.41
+ORD-10355,2024-08-07,North,Small Business,Furniture,Office Chair,2,193.76,0,387.52
+ORD-10356,2024-08-07,North,Corporate,Stationery,Notebook Pack,28,13.12,5,348.99
+ORD-10357,2024-08-08,North,Corporate,Furniture,Bookshelf,4,127.69,15,434.15
+ORD-10358,2024-08-08,West,Corporate,Electronics,Monitor,1,235.52,15,200.19
+ORD-10359,2024-08-08,North,Consumer,Electronics,Headphones,1,102.94,10,92.65
+ORD-10360,2024-08-11,East,Small Business,Stationery,Pen Set,21,7.95,10,150.26
+ORD-10361,2024-08-12,South,Consumer,Stationery,Printer Paper,34,25.55,0,868.7
+ORD-10362,2024-08-12,North,Consumer,Furniture,Standing Desk,1,409.3,0,409.3
+ORD-10363,2024-08-13,East,Small Business,Stationery,Pen Set,19,8.97,10,153.39
+ORD-10364,2024-08-14,North,Corporate,Stationery,Notebook Pack,32,12.26,5,372.7
+ORD-10365,2024-08-14,East,Consumer,Furniture,Office Chair,3,189.18,10,510.79
+ORD-10366,2024-08-15,East,Consumer,Furniture,Bookshelf,4,118.1,0,472.4
+ORD-10367,2024-08-15,West,Consumer,Electronics,Laptop,1,883.25,0,883.25
+ORD-10368,2024-08-17,East,Consumer,Furniture,Standing Desk,1,441.74,0,441.74
+ORD-10369,2024-08-17,North,Consumer,Electronics,Headphones,2,103.97,0,207.94
+ORD-10370,2024-08-18,North,Small Business,Electronics,Laptop,3,926.81,5,2641.41
+ORD-10371,2024-08-20,East,Consumer,Electronics,Laptop,3,930.22,0,2790.66
+ORD-10372,2024-08-20,West,Corporate,Furniture,Standing Desk,4,436.51,15,1484.13
+ORD-10373,2024-08-20,West,Consumer,Furniture,Bookshelf,3,132.2,15,337.11
+ORD-10374,2024-08-20,North,Small Business,Stationery,Pen Set,21,8.64,15,154.22
+ORD-10375,2024-08-21,West,Corporate,Furniture,Standing Desk,4,435.95,5,1656.61
+ORD-10376,2024-08-22,East,Corporate,Electronics,Monitor,3,227.51,5,648.4
+ORD-10377,2024-08-23,East,Small Business,Furniture,Office Chair,2,172.8,0,345.6
+ORD-10378,2024-08-23,South,Consumer,Electronics,Laptop,1,923.0,0,923.0
+ORD-10379,2024-08-23,South,Consumer,Stationery,Pen Set,37,8.41,5,295.61
+ORD-10380,2024-08-24,East,Consumer,Stationery,Notebook Pack,18,13.17,15,201.5
+ORD-10381,2024-08-24,West,Consumer,Furniture,Standing Desk,4,399.45,0,1597.8
+ORD-10382,2024-08-24,East,Consumer,Stationery,Printer Paper,3,24.75,10,66.83
+ORD-10383,2024-08-24,East,Consumer,Furniture,Office Chair,4,184.67,0,738.68
+ORD-10384,2024-08-25,East,Consumer,Stationery,Printer Paper,26,25.68,0,667.68
+ORD-10385,2024-08-26,East,Consumer,Stationery,Printer Paper,23,24.04,0,552.92
+ORD-10386,2024-08-27,East,Corporate,Electronics,Headphones,5,95.65,5,454.34
+ORD-10387,2024-08-28,South,Small Business,Furniture,Office Chair,2,191.4,5,363.66
+ORD-10388,2024-08-29,South,Corporate,Electronics,Laptop,2,853.18,10,1535.72
+ORD-10389,2024-08-29,East,Small Business,Stationery,Printer Paper,14,26.31,15,313.09
+ORD-10390,2024-08-30,North,Consumer,Furniture,Office Chair,2,172.83,15,293.81
+ORD-10391,2024-08-30,South,Corporate,Electronics,Monitor,3,232.53,5,662.71
+ORD-10392,2024-08-30,North,Consumer,Furniture,Bookshelf,4,119.96,15,407.86
+ORD-10393,2024-08-31,East,Corporate,Electronics,Monitor,4,216.24,15,735.22
+ORD-10394,2024-08-31,North,Small Business,Stationery,Printer Paper,10,27.29,5,259.25
+ORD-10395,2024-08-31,West,Corporate,Electronics,Laptop,3,821.31,0,2463.93
+ORD-10396,2024-08-31,South,Corporate,Stationery,Pen Set,13,8.94,0,116.22
+ORD-10397,2024-08-31,West,Corporate,Furniture,Office Chair,4,172.76,5,656.49
+ORD-10398,2024-08-31,West,Small Business,Furniture,Bookshelf,5,124.81,0,624.05
+ORD-10399,2024-09-02,East,Consumer,Stationery,Notebook Pack,28,12.45,5,331.17
+ORD-10400,2024-09-02,North,Small Business,Stationery,Printer Paper,27,26.35,10,640.31
+ORD-10401,2024-09-02,North,Consumer,Furniture,Office Chair,2,178.25,0,356.5
+ORD-10402,2024-09-02,East,Small Business,Furniture,Office Chair,1,162.93,0,162.93
+ORD-10403,2024-09-03,West,Consumer,Furniture,Standing Desk,3,445.56,5,1269.85
+ORD-10404,2024-09-03,North,Consumer,Furniture,Bookshelf,2,117.07,15,199.02
+ORD-10405,2024-09-04,East,Consumer,Furniture,Bookshelf,4,119.54,15,406.44
+ORD-10406,2024-09-05,East,Small Business,Electronics,Monitor,5,231.7,0,1158.5
+ORD-10407,2024-09-05,West,Corporate,Electronics,Laptop,4,822.14,15,2795.28
+ORD-10408,2024-09-06,East,Corporate,Electronics,Headphones,2,91.14,0,182.28
+ORD-10409,2024-09-06,East,Small Business,Stationery,Printer Paper,3,25.59,0,76.77
+ORD-10410,2024-09-07,West,Consumer,Electronics,Monitor,4,240.27,15,816.92
+ORD-10411,2024-09-07,East,Small Business,Electronics,Headphones,5,104.32,0,521.6
+ORD-10412,2024-09-07,North,Consumer,Electronics,Headphones,1,96.24,0,96.24
+ORD-10413,2024-09-07,South,Consumer,Electronics,Headphones,5,97.52,15,414.46
+ORD-10414,2024-09-07,East,Consumer,Stationery,Pen Set,12,9.28,5,105.79
+ORD-10415,2024-09-07,North,Consumer,Furniture,Bookshelf,2,121.29,5,230.45
+ORD-10416,2024-09-08,North,Small Business,Electronics,Monitor,5,225.7,0,1128.5
+ORD-10417,2024-09-08,North,Corporate,Stationery,Pen Set,11,8.9,0,97.9
+ORD-10418,2024-09-09,South,Consumer,Electronics,Headphones,1,88.68,0,88.68
+ORD-10419,2024-09-09,North,Consumer,Stationery,Printer Paper,20,23.38,0,467.6
+ORD-10420,2024-09-09,North,Consumer,Electronics,Headphones,4,87.53,10,315.11
+ORD-10421,2024-09-10,North,Small Business,Electronics,Headphones,1,99.78,0,99.78
+ORD-10422,2024-09-11,South,Consumer,Electronics,Headphones,3,99.66,0,298.98
+ORD-10423,2024-09-11,West,Small Business,Furniture,Office Chair,5,169.19,0,845.95
+ORD-10424,2024-09-11,East,Consumer,Electronics,Laptop,1,833.58,0,833.58
+ORD-10425,2024-09-12,North,Consumer,Stationery,Printer Paper,2,25.66,10,46.19
+ORD-10426,2024-09-13,North,Consumer,Stationery,Printer Paper,32,24.69,10,711.07
+ORD-10427,2024-09-13,North,Consumer,Electronics,Headphones,3,104.46,5,297.71
+ORD-10428,2024-09-14,South,Consumer,Furniture,Standing Desk,1,431.65,0,431.65
+ORD-10429,2024-09-14,North,Small Business,Stationery,Printer Paper,37,25.89,10,862.14
+ORD-10430,2024-09-14,North,Consumer,Furniture,Standing Desk,2,383.48,0,766.96
+ORD-10431,2024-09-15,East,Consumer,Electronics,Laptop,5,798.8,15,3394.9
+ORD-10432,2024-09-15,North,Consumer,Stationery,Pen Set,16,8.02,0,128.32
+ORD-10433,2024-09-15,North,Small Business,Electronics,Headphones,4,85.58,15,290.97
+ORD-10434,2024-09-16,North,Consumer,Stationery,Printer Paper,2,24.45,5,46.45
+ORD-10435,2024-09-16,East,Small Business,Stationery,Notebook Pack,35,10.89,0,381.15
+ORD-10436,2024-09-17,North,Corporate,Furniture,Standing Desk,4,448.12,5,1702.86
+ORD-10437,2024-09-18,South,Corporate,Stationery,Pen Set,4,8.42,10,30.31
+ORD-10438,2024-09-20,North,Small Business,Stationery,Pen Set,32,9.14,5,277.86
+ORD-10439,2024-09-20,North,Small Business,Electronics,Headphones,3,103.2,0,309.6
+ORD-10440,2024-09-21,South,Corporate,Stationery,Pen Set,8,8.07,0,64.56
+ORD-10441,2024-09-21,South,Corporate,Furniture,Office Chair,1,170.69,5,162.16
+ORD-10442,2024-09-22,South,Consumer,Furniture,Bookshelf,5,136.67,15,580.85
+ORD-10443,2024-09-22,West,Consumer,Furniture,Standing Desk,1,399.05,15,339.19
+ORD-10444,2024-09-23,East,Consumer,Stationery,Pen Set,8,8.81,15,59.91
+ORD-10445,2024-09-23,East,Corporate,Stationery,Pen Set,1,8.99,10,8.09
+ORD-10446,2024-09-23,West,Consumer,Stationery,Printer Paper,22,24.67,15,461.33
+ORD-10447,2024-09-25,South,Consumer,Electronics,Monitor,4,236.3,15,803.42
+ORD-10448,2024-09-25,South,Corporate,Furniture,Bookshelf,4,127.61,0,510.44
+ORD-10449,2024-09-26,North,Consumer,Electronics,Laptop,3,913.99,10,2467.77
+ORD-10450,2024-09-26,West,Consumer,Stationery,Notebook Pack,21,13.1,5,261.34
+ORD-10451,2024-09-26,North,Small Business,Furniture,Standing Desk,3,400.46,5,1141.31
+ORD-10452,2024-09-26,West,Consumer,Furniture,Office Chair,5,190.61,5,905.4
+ORD-10453,2024-09-28,North,Consumer,Electronics,Laptop,5,820.11,0,4100.55
+ORD-10454,2024-09-28,North,Consumer,Furniture,Office Chair,4,177.11,0,708.44
+ORD-10455,2024-09-28,South,Consumer,Furniture,Office Chair,2,163.89,5,311.39
+ORD-10456,2024-09-28,East,Corporate,Furniture,Standing Desk,5,460.11,0,2300.55
+ORD-10457,2024-09-28,North,Corporate,Furniture,Bookshelf,5,142.99,0,714.95
+ORD-10458,2024-09-28,North,Consumer,Furniture,Standing Desk,4,382.54,0,1530.16
+ORD-10459,2024-09-29,North,Consumer,Stationery,Notebook Pack,15,11.39,0,170.85
+ORD-10460,2024-09-30,East,Corporate,Electronics,Headphones,3,86.36,0,259.08
+ORD-10461,2024-09-30,North,Consumer,Furniture,Standing Desk,4,445.9,10,1605.24
+ORD-10462,2024-10-02,East,Consumer,Stationery,Pen Set,30,8.39,15,213.95
+ORD-10463,2024-10-02,East,Corporate,Furniture,Standing Desk,2,443.58,10,798.44
+ORD-10464,2024-10-03,West,Consumer,Furniture,Bookshelf,5,130.05,0,650.25
+ORD-10465,2024-10-05,West,Consumer,Stationery,Notebook Pack,30,13.04,0,391.2
+ORD-10466,2024-10-05,South,Consumer,Stationery,Pen Set,23,9.2,10,190.44
+ORD-10467,2024-10-06,North,Corporate,Furniture,Office Chair,2,162.23,5,308.24
+ORD-10468,2024-10-07,South,Corporate,Stationery,Pen Set,11,8.91,5,93.11
+ORD-10469,2024-10-07,North,Corporate,Furniture,Bookshelf,4,142.86,10,514.3
+ORD-10470,2024-10-07,East,Corporate,Furniture,Standing Desk,4,436.96,0,1747.84
+ORD-10471,2024-10-08,East,Small Business,Stationery,Printer Paper,8,25.36,0,202.88
+ORD-10472,2024-10-08,North,Consumer,Stationery,Pen Set,4,7.8,5,29.64
+ORD-10473,2024-10-09,South,Small Business,Electronics,Headphones,5,102.3,0,511.5
+ORD-10474,2024-10-09,West,Corporate,Electronics,Headphones,2,93.72,0,187.44
+ORD-10475,2024-10-10,South,Consumer,Furniture,Office Chair,5,169.77,0,848.85
+ORD-10476,2024-10-10,East,Consumer,Furniture,Standing Desk,1,410.45,5,389.93
+ORD-10477,2024-10-12,South,Consumer,Furniture,Bookshelf,2,122.18,10,219.92
+ORD-10478,2024-10-12,East,Corporate,Furniture,Office Chair,4,175.47,5,666.79
+ORD-10479,2024-10-12,East,Consumer,Electronics,Laptop,1,874.38,0,874.38
+ORD-10480,2024-10-13,North,Consumer,Stationery,Pen Set,20,8.88,5,168.72
+ORD-10481,2024-10-14,West,Consumer,Stationery,Printer Paper,2,25.54,15,43.42
+ORD-10482,2024-10-14,South,Small Business,Stationery,Printer Paper,32,24.55,5,746.32
+ORD-10483,2024-10-14,East,Corporate,Stationery,Pen Set,38,8.62,15,278.43
+ORD-10484,2024-10-15,North,Corporate,Furniture,Office Chair,4,187.18,0,748.72
+ORD-10485,2024-10-15,East,Consumer,Electronics,Laptop,1,778.81,15,661.99
+ORD-10486,2024-10-16,West,Consumer,Stationery,Notebook Pack,5,11.14,15,47.34
+ORD-10487,2024-10-16,North,Corporate,Stationery,Pen Set,22,9.17,0,201.74
+ORD-10488,2024-10-16,East,Consumer,Furniture,Office Chair,3,180.69,15,460.76
+ORD-10489,2024-10-17,West,Corporate,Furniture,Bookshelf,2,134.04,5,254.68
+ORD-10490,2024-10-17,North,Corporate,Electronics,Laptop,2,867.41,10,1561.34
+ORD-10491,2024-10-19,East,Corporate,Furniture,Office Chair,3,188.16,0,564.48
+ORD-10492,2024-10-20,North,Corporate,Stationery,Pen Set,10,9.26,10,83.34
+ORD-10493,2024-10-21,North,Consumer,Stationery,Notebook Pack,31,10.81,0,335.11
+ORD-10494,2024-10-22,East,Corporate,Furniture,Office Chair,1,183.01,0,183.01
+ORD-10495,2024-10-23,North,Consumer,Furniture,Bookshelf,4,128.49,15,436.87
+ORD-10496,2024-10-23,South,Small Business,Stationery,Pen Set,37,8.74,10,291.04
+ORD-10497,2024-10-24,West,Consumer,Electronics,Headphones,2,98.02,15,166.63
+ORD-10498,2024-10-26,East,Consumer,Stationery,Pen Set,33,8.98,0,296.34
+ORD-10499,2024-10-27,South,Corporate,Stationery,Pen Set,10,8.41,5,79.89
+ORD-10500,2024-10-27,East,Small Business,Electronics,Headphones,4,97.94,5,372.17
+ORD-10501,2024-10-29,South,Consumer,Electronics,Laptop,3,851.25,0,2553.75
+ORD-10502,2024-10-31,West,Consumer,Furniture,Bookshelf,4,132.93,15,451.96
+ORD-10503,2024-10-31,West,Consumer,Electronics,Laptop,4,866.62,15,2946.51
+ORD-10504,2024-10-31,North,Consumer,Electronics,Headphones,3,91.59,15,233.55
+ORD-10505,2024-10-31,East,Consumer,Electronics,Monitor,1,231.83,15,197.06
+ORD-10506,2024-11-01,West,Corporate,Electronics,Laptop,5,910.93,0,4554.65
+ORD-10507,2024-11-01,South,Small Business,Stationery,Pen Set,30,8.56,0,256.8
+ORD-10508,2024-11-01,South,Small Business,Stationery,Notebook Pack,64,11.74,0,751.36
+ORD-10509,2024-11-03,North,Consumer,Stationery,Notebook Pack,34,12.43,15,359.23
+ORD-10510,2024-11-04,North,Consumer,Electronics,Headphones,5,87.05,15,369.96
+ORD-10511,2024-11-05,North,Small Business,Furniture,Standing Desk,2,439.3,10,790.74
+ORD-10512,2024-11-05,West,Corporate,Furniture,Office Chair,5,169.33,15,719.65
+ORD-10513,2024-11-06,East,Consumer,Stationery,Pen Set,30,8.97,0,269.1
+ORD-10514,2024-11-06,East,Corporate,Stationery,Printer Paper,21,26.24,0,551.04
+ORD-10515,2024-11-07,West,Consumer,Furniture,Standing Desk,2,449.22,15,763.67
+ORD-10516,2024-11-09,East,Small Business,Electronics,Laptop,8,932.21,15,6339.03
+ORD-10517,2024-11-11,East,Consumer,Stationery,Pen Set,51,7.68,10,352.51
+ORD-10518,2024-11-12,North,Consumer,Electronics,Headphones,5,102.95,10,463.28
+ORD-10519,2024-11-13,East,Small Business,Electronics,Monitor,6,226.92,10,1225.37
+ORD-10520,2024-11-13,West,Small Business,Stationery,Notebook Pack,35,11.86,5,394.34
+ORD-10521,2024-11-14,West,Corporate,Furniture,Office Chair,6,175.26,5,998.98
+ORD-10522,2024-11-15,South,Small Business,Electronics,Monitor,3,240.9,5,686.57
+ORD-10523,2024-11-15,West,Corporate,Furniture,Standing Desk,5,455.38,0,2276.9
+ORD-10524,2024-11-16,South,Consumer,Furniture,Standing Desk,8,429.15,0,3433.2
+ORD-10525,2024-11-16,East,Small Business,Furniture,Office Chair,6,166.13,0,996.78
+ORD-10526,2024-11-16,East,Corporate,Furniture,Standing Desk,8,422.81,10,3044.23
+ORD-10527,2024-11-16,West,Corporate,Stationery,Notebook Pack,58,11.99,0,695.42
+ORD-10528,2024-11-16,South,Consumer,Furniture,Office Chair,3,186.97,0,560.91
+ORD-10529,2024-11-17,North,Consumer,Electronics,Monitor,8,230.35,0,1842.8
+ORD-10530,2024-11-20,East,Small Business,Electronics,Monitor,6,220.69,0,1324.14
+ORD-10531,2024-11-20,West,Consumer,Electronics,Monitor,5,228.74,15,972.14
+ORD-10532,2024-11-20,North,Corporate,Electronics,Monitor,6,237.13,10,1280.5
+ORD-10533,2024-11-20,North,Small Business,Furniture,Standing Desk,8,421.85,15,2868.58
+ORD-10534,2024-11-21,East,Corporate,Furniture,Office Chair,8,171.02,15,1162.94
+ORD-10535,2024-11-21,North,Consumer,Furniture,Bookshelf,2,137.69,5,261.61
+ORD-10536,2024-11-21,South,Corporate,Electronics,Laptop,5,765.25,15,3252.31
+ORD-10537,2024-11-21,North,Corporate,Electronics,Monitor,5,217.65,0,1088.25
+ORD-10538,2024-11-22,North,Consumer,Furniture,Standing Desk,8,418.71,0,3349.68
+ORD-10539,2024-11-22,South,Small Business,Stationery,Notebook Pack,8,12.22,0,97.76
+ORD-10540,2024-11-23,North,Corporate,Electronics,Monitor,2,230.63,0,461.26
+ORD-10541,2024-11-23,South,Small Business,Electronics,Laptop,2,879.1,5,1670.29
+ORD-10542,2024-11-24,South,Small Business,Electronics,Monitor,6,218.5,10,1179.9
+ORD-10543,2024-11-24,South,Consumer,Furniture,Standing Desk,6,398.57,15,2032.71
+ORD-10544,2024-11-26,West,Consumer,Electronics,Monitor,2,215.72,0,431.44
+ORD-10545,2024-11-26,South,Small Business,Stationery,Notebook Pack,38,13.18,5,475.8
+ORD-10546,2024-11-26,North,Consumer,Electronics,Headphones,8,88.67,0,709.36
+ORD-10547,2024-11-26,North,Small Business,Stationery,Pen Set,14,7.81,0,109.34
+ORD-10548,2024-11-27,East,Consumer,Electronics,Monitor,6,238.01,0,1428.06
+ORD-10549,2024-11-27,West,Consumer,Furniture,Office Chair,5,174.85,0,874.25
+ORD-10550,2024-11-28,South,Consumer,Electronics,Monitor,5,235.5,10,1059.75
+ORD-10551,2024-11-29,West,Small Business,Furniture,Standing Desk,3,390.59,0,1171.77
+ORD-10552,2024-11-30,North,Corporate,Stationery,Printer Paper,2,25.84,10,46.51
+ORD-10553,2024-11-30,North,Consumer,Electronics,Headphones,8,102.41,0,819.28
+ORD-10554,2024-12-01,South,Corporate,Electronics,Headphones,2,94.42,0,188.84
+ORD-10555,2024-12-01,South,Consumer,Stationery,Notebook Pack,14,12.23,0,171.22
+ORD-10556,2024-12-01,North,Corporate,Furniture,Standing Desk,6,395.97,10,2138.24
+ORD-10557,2024-12-01,West,Corporate,Furniture,Bookshelf,5,136.85,5,650.04
+ORD-10558,2024-12-01,West,Consumer,Stationery,Notebook Pack,24,11.57,5,263.8
+ORD-10559,2024-12-01,East,Corporate,Furniture,Bookshelf,2,135.32,15,230.04
+ORD-10560,2024-12-02,East,Consumer,Electronics,Headphones,2,85.74,0,171.48
+ORD-10561,2024-12-04,South,Consumer,Electronics,Monitor,2,200.12,0,400.24
+ORD-10562,2024-12-04,East,Consumer,Furniture,Office Chair,6,174.45,15,889.69
+ORD-10563,2024-12-05,South,Consumer,Electronics,Monitor,5,220.31,15,936.32
+ORD-10564,2024-12-05,South,Small Business,Stationery,Notebook Pack,61,11.04,0,673.44
+ORD-10565,2024-12-07,North,Consumer,Furniture,Standing Desk,2,396.52,10,713.74
+ORD-10566,2024-12-08,North,Consumer,Stationery,Notebook Pack,35,10.87,0,380.45
+ORD-10567,2024-12-09,East,Consumer,Furniture,Standing Desk,2,429.17,0,858.34
+ORD-10568,2024-12-10,West,Corporate,Furniture,Bookshelf,3,124.85,0,374.55
+ORD-10569,2024-12-12,North,Consumer,Stationery,Printer Paper,10,25.45,0,254.5
+ORD-10570,2024-12-12,North,Small Business,Stationery,Printer Paper,64,24.49,0,1567.36
+ORD-10571,2024-12-13,East,Consumer,Electronics,Headphones,2,88.21,10,158.78
+ORD-10572,2024-12-14,South,Small Business,Electronics,Headphones,2,103.83,0,207.66
+ORD-10573,2024-12-15,North,Consumer,Stationery,Notebook Pack,19,11.65,0,221.35
+ORD-10574,2024-12-15,North,Corporate,Stationery,Notebook Pack,21,13.19,15,235.44
+ORD-10575,2024-12-15,North,Small Business,Electronics,Laptop,6,919.96,15,4691.8
+ORD-10576,2024-12-16,North,Corporate,Furniture,Bookshelf,8,118.4,15,805.12
+ORD-10577,2024-12-17,West,Corporate,Furniture,Office Chair,5,177.53,15,754.5
+ORD-10578,2024-12-17,North,Consumer,Stationery,Pen Set,8,7.81,0,62.48
+ORD-10579,2024-12-17,North,Corporate,Furniture,Standing Desk,8,381.39,0,3051.12
+ORD-10580,2024-12-18,South,Consumer,Electronics,Laptop,3,839.73,5,2393.23
+ORD-10581,2024-12-18,West,Corporate,Electronics,Laptop,8,845.68,15,5750.62
+ORD-10582,2024-12-18,East,Corporate,Furniture,Bookshelf,8,133.45,0,1067.6
+ORD-10583,2024-12-19,East,Consumer,Furniture,Office Chair,5,176.36,15,749.53
+ORD-10584,2024-12-19,North,Consumer,Stationery,Pen Set,51,8.41,0,428.91
+ORD-10585,2024-12-19,North,Corporate,Furniture,Bookshelf,2,128.35,0,256.7
+ORD-10586,2024-12-20,South,Corporate,Furniture,Office Chair,5,185.9,0,929.5
+ORD-10587,2024-12-20,South,Consumer,Furniture,Office Chair,2,186.04,5,353.48
+ORD-10588,2024-12-22,West,Consumer,Furniture,Standing Desk,8,445.66,10,3208.75
+ORD-10589,2024-12-22,South,Corporate,Electronics,Monitor,2,227.4,10,409.32
+ORD-10590,2024-12-22,South,Corporate,Furniture,Standing Desk,2,455.82,5,866.06
+ORD-10591,2024-12-24,East,Corporate,Furniture,Bookshelf,6,142.34,0,854.04
+ORD-10592,2024-12-25,East,Consumer,Electronics,Headphones,2,95.0,5,180.5
+ORD-10593,2024-12-25,East,Consumer,Stationery,Notebook Pack,10,12.34,10,111.06
+ORD-10594,2024-12-26,East,Small Business,Stationery,Pen Set,22,9.34,0,205.48
+ORD-10595,2024-12-26,South,Consumer,Furniture,Office Chair,6,194.94,10,1052.68
+ORD-10596,2024-12-26,West,Corporate,Furniture,Standing Desk,5,426.11,10,1917.5
+ORD-10597,2024-12-26,West,Consumer,Electronics,Headphones,2,101.58,0,203.16
+ORD-10598,2024-12-27,North,Consumer,Stationery,Pen Set,46,8.7,0,400.2
+ORD-10599,2024-12-28,North,Small Business,Furniture,Office Chair,6,190.72,15,972.67
+ORD-10600,2024-12-30,North,Small Business,Electronics,Monitor,6,218.03,0,1308.18
