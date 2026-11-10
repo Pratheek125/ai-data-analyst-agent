@@ -49,6 +49,8 @@ class DatasetInfo(BaseModel):
 class TableResult(BaseModel):
     kind: Literal["table"] = "table"
     columns: list[str]
+    # pandas dtype of each column, e.g. "float64"; shown to the LLM for saved results.
+    dtypes: list[str] = Field(default_factory=list)
     rows: list[list[Any]]
     total_rows: int
     truncated: bool
@@ -84,6 +86,8 @@ class ExecutionResult(BaseModel):
     stdout: str = ""
     error: str | None = None
     duration_ms: float
+    # True if the full result table was written to Parquet (Phase 2 artifacts).
+    result_saved: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -112,3 +116,67 @@ class AskResponse(BaseModel):
     usage: TokenUsage
     llm_latency_ms: float
     total_latency_ms: float
+
+
+# ---------------------------------------------------------------------------
+# Agent (Phase 2): the step trace returned to the UI
+#
+#   AgentResponse
+#     plan: [PlanStep, ...]            what the agent decided to do
+#     steps: [StepTrace, ...]          one per plan step
+#       attempts: [Attempt, ...]       each code try: code + execution result
+#     summary                          plain-language answer
+# ---------------------------------------------------------------------------
+
+
+class PlanStep(BaseModel):
+    goal: str = Field(min_length=1, max_length=500)
+    needs_chart: bool = False
+
+
+class Attempt(BaseModel):
+    """One try at writing and running code for a step."""
+
+    number: int
+    code: str
+    execution: ExecutionResult
+    # Why this attempt was retried: "error" (it crashed), "soft" (it ran but the
+    # result looks wrong, e.g. empty), or None (accepted).
+    problem: Literal["error", "soft"] | None = None
+    feedback: str | None = None  # what we told the LLM before the next attempt
+
+
+class StepTrace(BaseModel):
+    index: int
+    goal: str
+    needs_chart: bool
+    status: Literal["succeeded", "failed"]
+    attempts: list[Attempt]
+    # Which attempt's result is used (1-based), None if the step failed.
+    chosen_attempt: int | None = None
+    # Name of the saved result (e.g. "r3") that later steps and turns can use.
+    artifact: str | None = None
+
+
+class AgentResponse(BaseModel):
+    conversation_id: str
+    question: str
+    plan: list[PlanStep]
+    plan_source: Literal["llm", "fallback", "disabled"]
+    steps: list[StepTrace]
+    summary: str
+    success: bool  # at least one step succeeded
+    provider: str
+    model: str
+    usage: TokenUsage
+    llm_calls: int
+    llm_latency_ms: float
+    total_latency_ms: float
+
+
+class AgentAskRequest(BaseModel):
+    dataset_id: str
+    question: str = Field(min_length=1, max_length=2000)
+    # Omit to start a new conversation; pass the id from the previous response
+    # to ask a follow-up question.
+    conversation_id: str | None = None

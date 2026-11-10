@@ -25,7 +25,7 @@ class OpenAIClient(LLMClient):
         self._temperature = temperature
         self._max_tokens = max_tokens
 
-    def complete(self, system: str, messages: list[ChatMessage]) -> LLMResponse:
+    def complete(self, system: str, messages: list[ChatMessage], purpose: str = "") -> LLMResponse:
         # OpenAI takes the system prompt as the first message in the list.
         payload = [{"role": "system", "content": system}]
         payload += [{"role": m.role, "content": m.content} for m in messages]
@@ -63,7 +63,7 @@ class AnthropicClient(LLMClient):
         del temperature  # accepted for a uniform constructor, but unused (see complete())
         self._max_tokens = max_tokens
 
-    def complete(self, system: str, messages: list[ChatMessage]) -> LLMResponse:
+    def complete(self, system: str, messages: list[ChatMessage], purpose: str = "") -> LLMResponse:
         try:
             resp = self._client.messages.create(
                 model=self.model,
@@ -103,7 +103,7 @@ class GeminiClient(LLMClient):
         self._temperature = temperature
         self._max_tokens = max_tokens
 
-    def complete(self, system: str, messages: list[ChatMessage]) -> LLMResponse:
+    def complete(self, system: str, messages: list[ChatMessage], purpose: str = "") -> LLMResponse:
         types = self._types
         # Gemini calls the assistant role "model".
         contents = [
@@ -148,13 +148,57 @@ if len(numeric_cols) > 0:
     fig = px.histogram(df, x=numeric_cols[0], title=f"Distribution of {numeric_cols[0]}")
 ```"""
 
+# --- Demo-mode replies for the Phase 2 agent, chosen by `purpose` -------------
+DEMO_CHART_GOAL = "Distribution of the first numeric column"
+DEMO_PLAN = (
+    '{"steps": ['
+    '{"goal": "Summary statistics for every column", "needs_chart": false}, '
+    f'{{"goal": "{DEMO_CHART_GOAL}", "needs_chart": true}}'
+    "]}"
+)
+DEMO_STATS_CODE = """\
+```python
+# Demo mode: summary statistics (the question is ignored).
+result = df.describe(include="all").T
+```"""
+DEMO_CHART_CODE = """\
+```python
+# Demo mode: distribution of the first numeric column.
+col = df.select_dtypes("number").columns[0]
+result = df[col].describe()
+fig = px.histogram(df, x=col, title=f"Distribution of {col}")
+```"""
+DEMO_SUMMARY = (
+    "**Demo mode** (`LLM_PROVIDER=fake`): your question was not really analysed. "
+    "The agent ran a scripted 2-step plan (summary statistics, then a distribution "
+    "chart) so you can see the full trace. Set `LLM_PROVIDER` and an API key in `.env` "
+    "for real answers."
+)
+
+
+def demo_responder(system: str, messages: list[ChatMessage], purpose: str) -> str:
+    """Key-less demo: a plausible reply for each stage of the agent loop."""
+    if purpose == "plan":
+        return DEMO_PLAN
+    if purpose in ("code", "fix"):
+        first_prompt = messages[0].content if messages else ""
+        return DEMO_CHART_CODE if f"Goal: {DEMO_CHART_GOAL}" in first_prompt else DEMO_STATS_CODE
+    if purpose == "summary":
+        return DEMO_SUMMARY
+    return FAKE_DEFAULT_RESPONSE  # Phase 1 single-shot pipeline
+
 
 class FakeLLMClient(LLMClient):
     """Deterministic, offline LLM for tests and key-less demos.
 
-    Pass `responder` to control the reply, e.g. in tests:
-        FakeLLMClient(responder=lambda system, msgs: "```python\\nresult = 42\\n```")
-    Every call is recorded in `self.calls` so tests can assert on the prompt.
+    Three ways to use it:
+    - `FakeLLMClient()`: demo mode, a canned reply for each agent stage.
+    - `FakeLLMClient(responder=lambda system, msgs: "...")`: compute each reply.
+    - `FakeLLMClient.scripted(["reply 1", "reply 2", ...])`: replies in order.
+      Ideal for agent-loop tests ("code fails, then the fix works").
+
+    Every call is recorded: `calls` holds (system, messages) and `purposes` the
+    stage label, so tests can assert on prompts and on the sequence of stages.
     """
 
     provider = "fake"
@@ -167,8 +211,25 @@ class FakeLLMClient(LLMClient):
         super().__init__(model)
         self._responder = responder
         self.calls: list[tuple[str, list[ChatMessage]]] = []
+        self.purposes: list[str] = []
 
-    def complete(self, system: str, messages: list[ChatMessage]) -> LLMResponse:
-        self.calls.append((system, messages))
-        text = self._responder(system, messages) if self._responder else FAKE_DEFAULT_RESPONSE
+    @classmethod
+    def scripted(cls, replies: list[str], model: str = "fake-model") -> FakeLLMClient:
+        """A fake that returns `replies` one by one and fails loudly if it runs out."""
+        queue = list(replies)
+
+        def next_reply(system: str, messages: list[ChatMessage]) -> str:
+            if not queue:
+                raise LLMError("FakeLLMClient script exhausted: more LLM calls than expected.")
+            return queue.pop(0)
+
+        return cls(model=model, responder=next_reply)
+
+    def complete(self, system: str, messages: list[ChatMessage], purpose: str = "") -> LLMResponse:
+        self.calls.append((system, list(messages)))
+        self.purposes.append(purpose)
+        if self._responder:
+            text = self._responder(system, messages)
+        else:
+            text = demo_responder(system, messages, purpose)
         return LLMResponse(text=text, model=self.model, input_tokens=0, output_tokens=0)

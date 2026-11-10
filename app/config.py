@@ -50,6 +50,17 @@ class Settings(BaseSettings):
     exec_memory_limit_mb: int = Field(default=1024, gt=0)
     exec_max_result_rows: int = Field(default=500, gt=0)
 
+    # --- Agent (Phase 2) ---------------------------------------------------
+    # Strategy switches. Phase 4 compares answers with these on and off.
+    agent_enable_planning: bool = True
+    agent_max_attempts: int = Field(default=3, ge=1, le=5)  # 1 = no self-correction
+    agent_max_steps: int = Field(default=4, ge=1, le=8)
+    # Conversation memory: how much history goes into each prompt.
+    agent_memory_full_turns: int = Field(default=4, ge=1)
+    agent_memory_token_budget: int = Field(default=3000, ge=200)
+    # Saved intermediate results (r1, r2, ...) kept per conversation.
+    agent_max_artifacts: int = Field(default=8, ge=1)
+
     # --- Uploads -----------------------------------------------------------
     upload_dir: Path = PROJECT_ROOT / "uploads"
     max_upload_mb: int = Field(default=50, gt=0)

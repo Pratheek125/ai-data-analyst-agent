@@ -10,7 +10,8 @@ Benefits:
 - Tests use `FakeLLMClient`: no network, no cost, deterministic.
 - Phase 4 can benchmark models against each other through the same interface.
 
-Phase 2 will extend this with tool/function calling.
+Phase 2 keeps plain text completion: the agent loop's control flow lives in our
+code (app/agent/), so no provider-specific tool-calling format is needed.
 """
 
 from __future__ import annotations
@@ -56,6 +57,11 @@ class LLMClient(ABC):
         self.model = model
 
     @abstractmethod
-    def complete(self, system: str, messages: list[ChatMessage]) -> LLMResponse:
-        """Send a system prompt + conversation and return the model's reply."""
+    def complete(self, system: str, messages: list[ChatMessage], purpose: str = "") -> LLMResponse:
+        """Send a system prompt + conversation and return the model's reply.
+
+        `purpose` labels the call ("plan", "code", "fix", "summary"). Real
+        providers ignore it; the fake uses it to pick a demo reply, and Phase 5
+        will use it to name tracing spans (Langfuse).
+        """
         raise NotImplementedError
