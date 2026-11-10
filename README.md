@@ -1,12 +1,13 @@
 # 📊 AI Data Analyst Agent
 
-Upload a CSV, ask a question in plain English, and an LLM answers it by
-**writing pandas code that runs in an isolated process**. You get back a
-table or number, an interactive chart, and the exact code that produced them.
+Upload a CSV, ask a question in plain English, and an LLM **agent** answers it:
+it plans the analysis, **writes pandas code that runs in an isolated process**,
+fixes its own errors, and explains the result in plain language, with tables,
+interactive charts, and a full trace of every step and code attempt. Ask
+follow-up questions: it remembers the conversation.
 
-> **Status: Phase 1 of 5.** Single-step question → code → result.
-> The agent loop (self-correction, multi-step planning, memory) arrives in Phase 2.
-> See the [roadmap](#roadmap).
+> **Status: Phase 2 of 5.** Agent loop with self-correction, multi-step
+> analysis and conversation memory. See the [roadmap](#roadmap).
 
 ## Why this design?
 
@@ -16,40 +17,51 @@ So the model never sees the full dataset, only its **schema, column stats and
 the data. That makes answers exact and auditable (you can read the code), and
 keeps token cost the same whether the file has 100 rows or 1 million.
 
-## Architecture (Phase 1)
+## Architecture
 
 ```mermaid
 flowchart LR
-    U[User] -->|upload CSV / ask| UI[Streamlit UI]
+    U[User] -->|upload / ask / follow-up| UI[Streamlit UI]
     UI -->|HTTP JSON| API[FastAPI]
-    API --> S[AnalystService]
-    S -->|profile| DS[(DatasetStore<br/>DuckDB → Parquet)]
-    S -->|schema + question| P[Prompt builder]
-    P --> L[LLM client<br/>OpenAI / Anthropic / Gemini / Fake]
-    L -->|markdown reply| X[Code extractor]
-    X -->|python code| E[CodeExecutor]
-    E -->|subprocess: python -I harness.py<br/>timeout · memory/CPU limits · no secrets| H[Harness<br/>df, pd, np, px]
-    H -->|result JSON + Plotly JSON| S
-    S -->|AskResponse| API
+    API --> A[AgentService]
+    A -->|profile| DS[(DatasetStore<br/>DuckDB → Parquet)]
+    A <-->|history, saved results| M[(ConversationStore<br/>+ r1, r2… Parquet)]
+    A -->|plan / code / fix / summary| L[LLM client<br/>OpenAI / Anthropic / Gemini / Fake]
+    A -->|code| E[CodeExecutor]
+    E -->|subprocess: python -I harness.py<br/>timeout · memory/CPU limits · no secrets| H[Harness<br/>df, r1…, pd, np, px]
+    H -->|result + chart JSON,<br/>table saved as Parquet| A
+    A -->|summary + step trace| API
 ```
 
-**Request lifecycle for `POST /ask`:**
-1. `DatasetStore` loads the dataset's saved profile (column types, null %, min/max, sample rows).
-2. The prompt builder combines a fixed **system prompt** (the code contract) with the profile and question.
-3. The configured **LLM client** returns Markdown; the **code extractor** pulls out the Python.
-4. The **executor** runs the code in a fresh child process that has the data preloaded as `df`.
-   The code sets `result` (and optionally `fig`); the harness serialises both to JSON.
-5. The API returns code, result, chart, timings and token usage. A failing execution is
-   returned as data (`success: false` plus the traceback), not as an HTTP error.
+**What happens on `POST /ask`:**
+1. **Plan:** the LLM splits the question into 1–4 steps (JSON). An unusable plan
+   falls back to one step.
+2. **Code → execute → check**, per step: the code runs in a fresh child process
+   with the data as `df` and earlier results as `r1`, `r2`, …
+3. **Self-correct:** if the code crashes, returns nothing, returns 0 rows, or
+   skips a required chart, the model gets its code plus the trimmed error or a
+   hint and tries again (max 3 attempts).
+4. **Summarise:** a final call explains the results in plain language, using
+   only numbers from the results.
+5. **Remember:** question, summary, final code and saved results are kept for
+   follow-ups, trimmed to a token budget.
 
-## Features (Phase 1)
-- CSV upload with automatic type detection and column profiling (DuckDB `SUMMARIZE`)
+The response includes the whole trace: plan, every attempt's code, error or
+result, and the feedback sent to the model. The Phase 1 single-shot pipeline
+is still available at `POST /ask/single` as a baseline.
+
+## Features
+- **Agent loop:** planning, multi-step analysis, self-correction on errors and suspicious results
+- **Conversation memory** for follow-up questions, within a token budget
+- **Step trace** in the UI: see exactly how each answer was reached
+- CSV upload with automatic type detection, column profiling (DuckDB `SUMMARIZE`)
+  and exact category values
 - Provider-agnostic LLM layer: switch OpenAI / Anthropic / Gemini with one env var
 - **Fake provider**: the whole app runs offline with no API key (demo mode and tests)
 - Isolated execution: separate process, timeout, memory/CPU limits, API keys stripped from its environment
 - Tables, single-value answers and interactive Plotly charts
 - Clean, user-code-only tracebacks (the basis for Phase 2 self-correction)
-- 52 pytest tests; no network needed
+- 105 pytest tests; no network needed
 
 ## Quick start
 
@@ -78,7 +90,8 @@ Open http://localhost:8501, click **Load sample** in the sidebar (or upload your
 own CSV) and ask a question. Interactive API docs are at http://localhost:8000/docs.
 
 By default `LLM_PROVIDER=fake`: the app works end to end, but the "LLM" ignores
-your question and returns summary statistics plus a histogram.
+your question and runs a scripted 2-step plan (summary statistics, then a
+histogram), so you can explore the step trace without a key.
 
 ### Using a real LLM
 Edit `.env`, set the provider and its key, then restart the API:
@@ -93,10 +106,10 @@ Gemini has a free tier (keys at https://aistudio.google.com/apikey), so it's a
 good choice for development. Default models are in `app/llm/factory.py`.
 
 Questions to try on `sales.csv`:
-- *What is total revenue by region?*
+- *What is total revenue by region?* then *and as a share of the total?* (follow-up)
+- *Compare revenue by region, then drill into the worst region by product.* (multi-step)
 - *Show monthly revenue as a line chart.*
 - *Which product has the highest average discount?*
-- *Compare units sold per category for each customer segment.*
 
 On `student_marks.csv`:
 - *What is the average math mark per section?*
@@ -115,6 +128,12 @@ loaded by `app/config.py`.
 | `LLM_MODEL` | provider default | Model name override |
 | `*_API_KEY` | – | Key for the chosen provider |
 | `LLM_TEMPERATURE` | `0` | `0` = most deterministic code (not used for Anthropic) |
+| `AGENT_ENABLE_PLANNING` | `true` | `false` = one step per question |
+| `AGENT_MAX_ATTEMPTS` | `3` | Code attempts per step (`1` = no self-correction) |
+| `AGENT_MAX_STEPS` | `4` | Max plan steps |
+| `AGENT_MEMORY_FULL_TURNS` | `4` | Recent turns shown to the model in full |
+| `AGENT_MEMORY_TOKEN_BUDGET` | `3000` | Max estimated tokens of history per prompt |
+| `AGENT_MAX_ARTIFACTS` | `8` | Saved results kept per conversation |
 | `EXEC_TIMEOUT_SECONDS` | `15` | Wall-clock limit for generated code |
 | `EXEC_MEMORY_LIMIT_MB` | `1024` | Memory cap for the child process (Linux) |
 | `EXEC_MAX_RESULT_ROWS` | `500` | Rows returned for table results |
@@ -128,7 +147,10 @@ loaded by `app/config.py`.
 | `GET` | `/health` | Status and configured LLM |
 | `POST` | `/datasets` | Upload a CSV (multipart `file`) → dataset profile |
 | `GET` | `/datasets/{id}` | Dataset profile |
-| `POST` | `/ask` | `{"dataset_id", "question"}` → code, result, chart, timings, tokens |
+| `POST` | `/ask` | `{"dataset_id", "question", "conversation_id"?}` → summary + step trace |
+| `POST` | `/ask/single` | Phase 1 single-shot baseline → code, result, chart |
+| `GET` | `/conversations/{id}` | Questions and answers so far |
+| `DELETE` | `/conversations/{id}` | Forget a conversation and its saved results |
 
 ```bash
 curl -F "file=@data/samples/sales.csv" localhost:8000/datasets
@@ -148,13 +170,14 @@ app/
   prompts/             prompt templates, versioned in code
   data/store.py        CSV → DuckDB → Parquet + column profile
   executor/            code_extractor.py · sandbox.py (parent) · harness.py (child)
-  services/analyst.py  the pipeline: prompt → LLM → code → execute
+  services/analyst.py  Phase 1 single-shot pipeline (baseline)
+  agent/               Phase 2: loop.py · planner.py · prompts.py · memory.py · artifacts.py
   api/                 FastAPI app factory, dependencies, routes
 ui/streamlit_app.py    thin HTTP client UI
 data/samples/          sales.csv, student_marks.csv (synthetic, seeded)
 scripts/               generate_sample_data.py
 tests/                 pytest suite (offline, uses the fake LLM)
-docs/                  phase1-walkthrough.md: file-by-file design notes
+docs/                  phase1/phase2-walkthrough.md: file-by-file design notes
 ```
 
 ## Testing
@@ -167,8 +190,10 @@ pytest -q
 ruff check . && ruff format --check .
 ```
 
-Tests never call real LLM APIs. The fake provider returns scripted code, so
-tests are free, fast and deterministic. Executor tests really launch child
+Tests never call real LLM APIs. `FakeLLMClient.scripted([...])` spells out
+every LLM reply in order (plan, code, fix, summary), so agent tests like
+"the code fails, the fix call sees the error, the retry succeeds" are free,
+fast and deterministic. Executor tests really launch child
 processes, covering timeouts, memory limits, syntax and runtime errors, and
 that secrets don't leak.
 
@@ -184,7 +209,7 @@ prompt-injection defences and rate limiting.
 
 ## Roadmap
 - [x] **Phase 1**: upload → question → generated pandas code → result/chart
-- [ ] **Phase 2**: agent loop with tool calling: plan, execute, read errors and retry, summarise; conversation memory
+- [x] **Phase 2**: agent loop: plan, execute, self-correct, summarise; multi-step via saved results; conversation memory; step trace
 - [ ] **Phase 3**: hardened sandbox (Docker/E2B, no network), import/AST checks, prompt-injection defences, rate limiting, upload expiry
 - [ ] **Phase 4**: benchmark of ~100 questions over 3–5 datasets: accuracy, latency, cost; model and strategy comparisons
 - [ ] **Phase 5**: SQL database connections, Langfuse tracing, Docker Compose, cloud deployment, results table
