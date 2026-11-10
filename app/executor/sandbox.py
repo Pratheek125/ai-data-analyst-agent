@@ -49,7 +49,19 @@ class CodeExecutor:
         # packages (pandas, plotly, duckdb) installed in the virtualenv.
         self.python_executable = python_executable
 
-    def run(self, code: str, data_path: Path) -> ExecutionResult:
+    def run(
+        self,
+        code: str,
+        data_path: Path,
+        artifacts: dict[str, Path] | None = None,
+        save_result_to: Path | None = None,
+    ) -> ExecutionResult:
+        """Run `code` with the dataset loaded as `df`.
+
+        artifacts: earlier results to preload as variables, e.g. {"r1": path}.
+        save_result_to: if given and `result` is a table, write it there as Parquet
+        (check `ExecutionResult.result_saved`).
+        """
         start = time.perf_counter()
 
         def elapsed_ms() -> float:
@@ -74,6 +86,13 @@ class CodeExecutor:
                         "memory_limit_mb": self.memory_limit_mb,
                         # CPU limit is a backstop slightly above the wall-clock timeout.
                         "cpu_seconds": math.ceil(self.timeout_seconds) + 1,
+                        "artifacts": {
+                            name: str(Path(path).resolve())
+                            for name, path in (artifacts or {}).items()
+                        },
+                        "save_result_path": (
+                            str(Path(save_result_to).resolve()) if save_result_to else None
+                        ),
                     }
                 ),
                 encoding="utf-8",

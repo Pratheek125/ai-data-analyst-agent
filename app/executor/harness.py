@@ -4,11 +4,14 @@ The parent (`sandbox.py`) launches:
     python -I harness.py <job.json>
 
 job.json holds: code_path, data_path, output_path, max_rows, memory_limit_mb,
-cpu_seconds. This script:
+cpu_seconds, and (Phase 2) artifacts {name: parquet path} and save_result_path.
+This script:
   1. applies OS resource limits to itself (POSIX only),
-  2. loads the dataset into a pandas DataFrame named `df`,
+  2. loads the dataset into a pandas DataFrame named `df`, plus any saved
+     results from earlier steps as `r1`, `r2`, ...,
   3. runs the generated code with `df`, `pd`, `np`, `px`, `go` predefined,
-  4. converts `result` / `fig` into JSON and writes it to output_path.
+  4. converts `result` / `fig` into JSON and writes it to output_path,
+  5. if asked, saves the full `result` table as Parquet for later steps.
 
 The output goes to a FILE rather than stdout so that `print()` calls in the
 generated code can never corrupt the result. stdout is captured separately
@@ -83,37 +86,51 @@ def to_jsonable_scalar(value: Any) -> Any:
     return value
 
 
-def serialize_result(value: Any, max_rows: int) -> dict[str, Any]:
-    """Turn the code's `result` into one of the payload kinds defined in app/models.py."""
-    import pandas as pd
+def to_table(value: Any) -> Any:
+    """Normalise a DataFrame/Series result into the table we display AND save.
 
-    if value is None:
-        return {"kind": "empty"}
+    Returns a DataFrame, or None if `value` isn't tabular. Using one function
+    for both guarantees a saved artifact has exactly the columns the LLM saw.
+    """
+    import pandas as pd
 
     if isinstance(value, pd.Series):
         value = value.to_frame(name=value.name if value.name is not None else "value")
+    if not isinstance(value, pd.DataFrame):
+        return None
+    df = value
+    # Keep a meaningful index (e.g. groupby keys, describe() row labels) as a
+    # column, but drop a plain row-number index so tables don't get a noise column.
+    index_is_meaningful = (
+        df.index.nlevels > 1
+        or any(name is not None for name in df.index.names)
+        or not pd.api.types.is_integer_dtype(df.index)
+    )
+    if index_is_meaningful:
+        df = df.reset_index(allow_duplicates=True)
+    else:
+        df = df.reset_index(drop=True)
+    df.columns = [str(c) for c in df.columns]
+    return df
 
-    if isinstance(value, pd.DataFrame):
-        df = value
-        # Keep a meaningful index (e.g. groupby keys, describe() row labels) as a
-        # column, but drop a plain row-number index so tables don't get a noise column.
-        index_is_meaningful = (
-            df.index.nlevels > 1
-            or any(name is not None for name in df.index.names)
-            or not pd.api.types.is_integer_dtype(df.index)
-        )
-        if index_is_meaningful:
-            df = df.reset_index(allow_duplicates=True)
-        df.columns = [str(c) for c in df.columns]
-        head = df.head(max_rows)
+
+def serialize_result(value: Any, max_rows: int) -> dict[str, Any]:
+    """Turn the code's `result` into one of the payload kinds defined in app/models.py."""
+    if value is None:
+        return {"kind": "empty"}
+
+    table = to_table(value)
+    if table is not None:
+        head = table.head(max_rows)
         # to_json handles NaN → null, dates → ISO strings, numpy types → numbers.
         split = json.loads(head.to_json(orient="split", date_format="iso", default_handler=str))
         return {
             "kind": "table",
             "columns": list(head.columns),
+            "dtypes": [str(t) for t in head.dtypes],
             "rows": split["data"],
-            "total_rows": len(df),
-            "truncated": len(df) > max_rows,
+            "total_rows": len(table),
+            "truncated": len(table) > max_rows,
         }
 
     if isinstance(value, str):
@@ -125,6 +142,34 @@ def serialize_result(value: Any, max_rows: int) -> dict[str, Any]:
         return {"kind": "scalar", "value": value}
     except (TypeError, ValueError):
         return {"kind": "text", "value": repr(value)[:5000]}
+
+
+def save_table(table: Any, path: str) -> str | None:
+    """Write the full result table to Parquet. Returns a note if it can't.
+
+    Parquet needs unique column names and one type per column. Results like
+    `describe(include="all").T` mix numbers and strings, so on failure we
+    retry with de-duplicated names and mixed columns converted to strings.
+    """
+    try:
+        table.to_parquet(path, index=False)
+        return None
+    except Exception:
+        pass
+    try:
+        fixed = table.copy()
+        seen: dict[str, int] = {}
+        names = []
+        for name in fixed.columns:
+            seen[name] = seen.get(name, 0) + 1
+            names.append(name if seen[name] == 1 else f"{name}_{seen[name]}")
+        fixed.columns = names
+        for col in [c for c in fixed.columns if fixed[c].dtype == "object"]:
+            fixed[col] = fixed[col].map(lambda v: None if v is None else str(v))
+        fixed.to_parquet(path, index=False)
+        return None
+    except Exception as exc:
+        return f"Could not save the result for later steps: {exc!r}"
 
 
 def is_plotly_figure(obj: Any) -> bool:
@@ -158,6 +203,9 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
         "px": px,
         "go": go,
     }
+    # Phase 2: results saved by earlier steps/turns, preloaded as r1, r2, ...
+    for name, path in job.get("artifacts", {}).items():
+        namespace[name] = pq.read_table(path).to_pandas(date_as_object=False)
     stdout_buffer = io.StringIO()
 
     def captured_stdout() -> str:
@@ -198,10 +246,25 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
             "stdout": captured_stdout(),
         }
 
+    result_saved = False
+    save_path = job.get("save_result_path")
+    table = to_table(result) if save_path else None
+    if table is not None:
+        note = save_table(table, save_path)
+        result_saved = note is None
+        if note:
+            notes.append(note)
+
     stdout = captured_stdout()
     if notes:
         stdout = (stdout + "\n" if stdout else "") + "\n".join(f"[harness] {n}" for n in notes)
-    return {"success": True, "result": payload, "chart_json": chart_json, "stdout": stdout}
+    return {
+        "success": True,
+        "result": payload,
+        "chart_json": chart_json,
+        "stdout": stdout,
+        "result_saved": result_saved,
+    }
 
 
 def main() -> None:

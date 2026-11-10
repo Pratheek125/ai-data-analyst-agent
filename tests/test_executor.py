@@ -109,3 +109,50 @@ def test_missing_result_variable_adds_note(run) -> None:
     out = run("x = 1")
     assert out.success
     assert "did not set a `result`" in out.stdout
+
+
+# --- Phase 2: saved results (artifacts) --------------------------------------
+
+
+def test_result_is_saved_and_reloaded_as_artifact(executor, store, small_dataset, tmp_path) -> None:
+    data = store.data_path(small_dataset.dataset_id)
+    saved = tmp_path / "r1.parquet"
+
+    first = executor.run("result = df.groupby('city')['sales'].sum()", data, save_result_to=saved)
+    assert first.success and first.result_saved
+    assert first.result.columns == ["city", "sales"]
+    assert first.result.dtypes[1] == "int64"
+
+    # A later step sees it as `r1`, with the same columns that were displayed.
+    second = executor.run(
+        "result = r1.sort_values('sales').iloc[0]['city']", data, artifacts={"r1": saved}
+    )
+    assert second.success, second.error
+    assert second.result == TextResult(value="Pune")
+
+
+def test_dates_survive_artifact_roundtrip(executor, store, small_dataset, tmp_path) -> None:
+    data = store.data_path(small_dataset.dataset_id)
+    saved = tmp_path / "r1.parquet"
+    executor.run("result = df[['month', 'sales']]", data, save_result_to=saved)
+    out = executor.run("result = str(r1['month'].dtype)", data, artifacts={"r1": saved})
+    assert out.result.value.startswith("datetime64")
+
+
+def test_scalar_results_are_not_saved(executor, store, small_dataset, tmp_path) -> None:
+    saved = tmp_path / "r1.parquet"
+    out = executor.run(
+        "result = 1", store.data_path(small_dataset.dataset_id), save_result_to=saved
+    )
+    assert out.success and not out.result_saved
+    assert not saved.exists()
+
+
+def test_mixed_type_tables_are_still_saved(executor, store, small_dataset, tmp_path) -> None:
+    saved = tmp_path / "r1.parquet"
+    out = executor.run(
+        "result = df.describe(include='all').T",
+        store.data_path(small_dataset.dataset_id),
+        save_result_to=saved,
+    )
+    assert out.success and out.result_saved, out.stdout
