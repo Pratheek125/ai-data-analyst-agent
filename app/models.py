@@ -183,3 +183,17 @@ class AgentAskRequest(BaseModel):
     # Omit to start a new conversation; pass the id from the previous response
     # to ask a follow-up question.
     conversation_id: str | None = None
+
+
+class ConversationTurnView(BaseModel):
+    question: str
+    summary: str
+
+
+class ConversationView(BaseModel):
+    """What GET /conversations/{id} returns (code and previews stay server-side)."""
+
+    conversation_id: str
+    dataset_id: str
+    turns: list[ConversationTurnView]
+    saved_results: list[str]  # e.g. ["r3", "r4"]

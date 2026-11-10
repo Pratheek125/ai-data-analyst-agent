@@ -19,6 +19,9 @@ import logging
 
 from fastapi import FastAPI
 
+from app.agent.artifacts import ArtifactStore
+from app.agent.loop import AgentConfig, AgentService
+from app.agent.memory import ConversationStore
 from app.api.routes import router
 from app.config import Settings, get_settings
 from app.data.store import DatasetStore
@@ -37,7 +40,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
 
     app = FastAPI(
         title="AI Data Analyst Agent",
-        version="0.1.0",
+        version="0.2.0",
         description=(
             "Upload a CSV, ask questions in plain English, get answers computed with pandas."
         ),
@@ -49,9 +52,23 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         memory_limit_mb=settings.exec_memory_limit_mb,
         max_result_rows=settings.exec_max_result_rows,
     )
+    conversations = ConversationStore()
+    artifacts = ArtifactStore(settings.upload_dir)
     app.state.settings = settings
     app.state.store = store
+    app.state.conversations = conversations
+    app.state.artifacts = artifacts
+    # Phase 1 single-shot pipeline, kept as a baseline (POST /ask/single).
     app.state.analyst = AnalystService(llm=llm, store=store, executor=executor)
+    # Phase 2 agent (POST /ask).
+    app.state.agent = AgentService(
+        llm=llm,
+        store=store,
+        executor=executor,
+        conversations=conversations,
+        artifacts=artifacts,
+        config=AgentConfig.from_settings(settings),
+    )
 
     app.include_router(router)
     logger.info("Started with LLM provider=%s model=%s", llm.provider, llm.model)

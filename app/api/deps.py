@@ -12,6 +12,9 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from app.agent.artifacts import ArtifactStore
+from app.agent.loop import AgentService
+from app.agent.memory import ConversationStore
 from app.config import Settings
 from app.data.store import DatasetStore
 from app.services.analyst import AnalystService
@@ -29,6 +32,21 @@ def get_analyst(request: Request) -> AnalystService:
     return request.app.state.analyst
 
 
+def get_agent(request: Request) -> AgentService:
+    return request.app.state.agent
+
+
+def get_conversations(request: Request) -> ConversationStore:
+    return request.app.state.conversations
+
+
+def get_artifacts(request: Request) -> ArtifactStore:
+    return request.app.state.artifacts
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 StoreDep = Annotated[DatasetStore, Depends(get_store)]
 AnalystDep = Annotated[AnalystService, Depends(get_analyst)]
+AgentDep = Annotated[AgentService, Depends(get_agent)]
+ConversationsDep = Annotated[ConversationStore, Depends(get_conversations)]
+ArtifactsDep = Annotated[ArtifactStore, Depends(get_artifacts)]

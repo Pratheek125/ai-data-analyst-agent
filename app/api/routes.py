@@ -1,10 +1,13 @@
 """HTTP endpoints. Each handler is thin: validate input, call the store or the
 service, and translate domain exceptions into HTTP status codes.
 
-    GET  /health              liveness + which LLM is configured
-    POST /datasets            upload a CSV → DatasetInfo
-    GET  /datasets/{id}       fetch a dataset's metadata
-    POST /ask                 ask a question → AskResponse
+    GET    /health                 liveness + which LLM is configured
+    POST   /datasets               upload a CSV → DatasetInfo
+    GET    /datasets/{id}          fetch a dataset's metadata
+    POST   /ask                    agent: plan, code, retry, summarise → AgentResponse
+    POST   /ask/single             Phase 1 single-shot baseline → AskResponse
+    GET    /conversations/{id}     questions and answers so far
+    DELETE /conversations/{id}     forget a conversation and its saved results
 
 Handlers are plain `def` (not `async def`) because the work they do (DuckDB,
 subprocess, LLM SDK calls) is blocking. FastAPI runs sync handlers in a
@@ -15,12 +18,28 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from fastapi import APIRouter, HTTPException, UploadFile, status
+from fastapi import APIRouter, HTTPException, Response, UploadFile, status
 
-from app.api.deps import AnalystDep, SettingsDep, StoreDep
+from app.agent.memory import ConversationNotFoundError
+from app.api.deps import (
+    AgentDep,
+    AnalystDep,
+    ArtifactsDep,
+    ConversationsDep,
+    SettingsDep,
+    StoreDep,
+)
 from app.data.store import DatasetNotFoundError, InvalidDatasetError
 from app.llm.base import LLMError
-from app.models import AskRequest, AskResponse, DatasetInfo
+from app.models import (
+    AgentAskRequest,
+    AgentResponse,
+    AskRequest,
+    AskResponse,
+    ConversationTurnView,
+    ConversationView,
+    DatasetInfo,
+)
 
 router = APIRouter()
 
@@ -66,11 +85,51 @@ def get_dataset(dataset_id: str, store: StoreDep) -> DatasetInfo:
 
 
 @router.post("/ask")
-def ask(request: AskRequest, analyst: AnalystDep) -> AskResponse:
+def ask(request: AgentAskRequest, agent: AgentDep) -> AgentResponse:
+    try:
+        return agent.ask(request.dataset_id, request.question, request.conversation_id)
+    except DatasetNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Dataset not found.") from exc
+    except ConversationNotFoundError as exc:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Conversation not found for this dataset."
+        ) from exc
+    except LLMError as exc:
+        # 502 Bad Gateway: *our* server is fine, the upstream LLM provider failed.
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+
+
+@router.post("/ask/single")
+def ask_single(request: AskRequest, analyst: AnalystDep) -> AskResponse:
     try:
         return analyst.ask(request.dataset_id, request.question)
     except DatasetNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Dataset not found.") from exc
     except LLMError as exc:
-        # 502 Bad Gateway: *our* server is fine, the upstream LLM provider failed.
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+
+
+@router.get("/conversations/{conversation_id}")
+def get_conversation(conversation_id: str, conversations: ConversationsDep) -> ConversationView:
+    try:
+        conv = conversations.get(conversation_id)
+    except ConversationNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.") from exc
+    return ConversationView(
+        conversation_id=conv.id,
+        dataset_id=conv.dataset_id,
+        turns=[ConversationTurnView(question=t.question, summary=t.summary) for t in conv.turns],
+        saved_results=list(conv.artifacts),
+    )
+
+
+@router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_conversation(
+    conversation_id: str, conversations: ConversationsDep, artifacts: ArtifactsDep
+) -> Response:
+    try:
+        conv = conversations.delete(conversation_id)
+    except ConversationNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.") from exc
+    artifacts.delete_conversation(conv.dataset_id, conv.id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

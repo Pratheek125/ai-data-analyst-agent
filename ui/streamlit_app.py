@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 load_dotenv()
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
-REQUEST_TIMEOUT = 120  # seconds; LLM call + code execution can take a while
+REQUEST_TIMEOUT = 300  # seconds; the agent may make up to ~14 LLM calls + code runs
 
 st.set_page_config(page_title="AI Data Analyst", page_icon="📊", layout="wide")
 
@@ -57,19 +57,24 @@ def upload_dataset(filename: str, content: bytes) -> dict[str, Any] | None:
     return resp.json()
 
 
-def ask_question(dataset_id: str, question: str) -> dict[str, Any]:
-    """Returns the AskResponse JSON, or {"http_error": "..."} on failure."""
+def ask_question(dataset_id: str, question: str, conversation_id: str | None) -> dict[str, Any]:
+    """Returns the AgentResponse JSON, or {"http_error": "..."} on failure."""
+    payload = {"dataset_id": dataset_id, "question": question, "conversation_id": conversation_id}
     try:
-        resp = requests.post(
-            f"{BACKEND_URL}/ask",
-            json={"dataset_id": dataset_id, "question": question},
-            timeout=REQUEST_TIMEOUT,
-        )
+        resp = requests.post(f"{BACKEND_URL}/ask", json=payload, timeout=REQUEST_TIMEOUT)
     except requests.RequestException as exc:
         return {"question": question, "http_error": f"Request failed: {exc}"}
     if resp.status_code != 200:
         return {"question": question, "http_error": api_error_message(resp)}
     return resp.json()
+
+
+def forget_conversation(conversation_id: str | None) -> None:
+    if conversation_id:
+        try:
+            requests.delete(f"{BACKEND_URL}/conversations/{conversation_id}", timeout=10)
+        except requests.RequestException:
+            pass  # best effort: the server forgets on restart anyway
 
 
 # --------------------------------------------------------------------------- rendering
@@ -110,30 +115,88 @@ def render_result(result: dict[str, Any] | None) -> None:
         st.markdown(result["value"])
 
 
-def render_answer(answer: dict[str, Any]) -> None:
+def chosen_execution(step: dict[str, Any]) -> dict[str, Any] | None:
+    if step["chosen_attempt"] is None:
+        return None
+    return step["attempts"][step["chosen_attempt"] - 1]["execution"]
+
+
+def render_attempt(attempt: dict[str, Any], key: str) -> None:
+    execution = attempt["execution"]
+    st.code(attempt["code"], language="python")
+    if not execution["success"]:
+        st.error("Error")
+        st.code(execution.get("error") or "Unknown error", language="text")
+    else:
+        render_result(execution.get("result"))
+        if execution.get("chart_json"):
+            st.plotly_chart(pio.from_json(execution["chart_json"]), width="stretch", key=key)
+    if execution.get("stdout"):
+        st.caption("Printed output / notes:")
+        st.code(execution["stdout"], language="text")
+    if attempt.get("feedback"):
+        st.caption("Feedback sent to the model for the next attempt:")
+        st.code(attempt["feedback"], language="text")
+
+
+def render_trace(answer: dict[str, Any], key: str) -> None:
+    """The step-by-step trace: plan, then every attempt of every step."""
+    source = {
+        "llm": "planned by the model",
+        "fallback": "the model's plan was unusable, so the question ran as one step",
+        "disabled": "planning is turned off",
+    }[answer["plan_source"]]
+    st.markdown(f"**Plan** ({source}):")
+    st.markdown("\n".join(f"{i}. {p['goal']}" for i, p in enumerate(answer["plan"], start=1)))
+
+    for step in answer["steps"]:
+        icon = "✅" if step["status"] == "succeeded" else "❌"
+        n = len(step["attempts"])
+        detail = (
+            f"attempt {step['chosen_attempt']} of {n} used"
+            if step["chosen_attempt"]
+            else (f"failed after {n} attempt(s)")
+        )
+        if step["artifact"]:
+            detail += f", saved as `{step['artifact']}`"
+        st.markdown(f"---\n{icon} **Step {step['index']}: {step['goal']}**  \n_{detail}_")
+
+        labels = []
+        for a in step["attempts"]:
+            mark = {"error": "❌", "soft": "⚠️"}.get(a["problem"] or "", "✅")
+            labels.append(f"Attempt {a['number']} {mark}")
+        for tab, attempt in zip(st.tabs(labels), step["attempts"], strict=True):
+            with tab:
+                render_attempt(attempt, key=f"{key}-s{step['index']}-a{attempt['number']}")
+
+
+def render_answer(answer: dict[str, Any], key: str) -> None:
     if "http_error" in answer:
         st.error(answer["http_error"])
         return
 
-    execution = answer["execution"]
-    if execution["success"]:
-        render_result(execution.get("result"))
-        if execution.get("chart_json"):
-            st.plotly_chart(pio.from_json(execution["chart_json"]), width="stretch")
-    else:
-        st.error("The generated code failed to run.")
-        st.code(execution.get("error") or "Unknown error", language="text")
+    st.markdown(answer["summary"])
 
-    with st.expander("Generated code"):
-        st.code(answer["code"], language="python")
-        if execution.get("stdout"):
-            st.caption("Output printed by the code:")
-            st.code(execution["stdout"], language="text")
+    # Main result: the last successful step's result, plus every chart the steps made.
+    done = [s for s in answer["steps"] if s["status"] == "succeeded"]
+    if done:
+        render_result(chosen_execution(done[-1]).get("result"))  # type: ignore[union-attr]
+    for s in done:
+        chart = chosen_execution(s).get("chart_json")  # type: ignore[union-attr]
+        if chart:
+            st.plotly_chart(pio.from_json(chart), width="stretch", key=f"{key}-main-{s['index']}")
+
+    with st.expander("🔍 How I got this answer"):
+        render_trace(answer, key)
+
     usage = answer["usage"]
+    attempts = sum(len(s["attempts"]) for s in answer["steps"])
     st.caption(
-        f"{answer['provider']} / {answer['model']} · LLM {answer['llm_latency_ms']:.0f} ms · "
-        f"exec {execution['duration_ms']:.0f} ms · total {answer['total_latency_ms']:.0f} ms · "
-        f"tokens in/out: {usage['input_tokens']}/{usage['output_tokens']}"
+        f"{answer['provider']} / {answer['model']} · {len(answer['steps'])} step(s), "
+        f"{attempts} code attempt(s), {answer['llm_calls']} LLM calls · "
+        f"LLM {answer['llm_latency_ms'] / 1000:.1f} s · total "
+        f"{answer['total_latency_ms'] / 1000:.1f} s · tokens in/out: "
+        f"{usage['input_tokens']}/{usage['output_tokens']}"
     )
 
 
@@ -141,7 +204,15 @@ def render_answer(answer: dict[str, Any]) -> None:
 
 st.session_state.setdefault("dataset", None)  # DatasetInfo JSON of the active dataset
 st.session_state.setdefault("upload_key", None)  # identifies the file already uploaded
-st.session_state.setdefault("history", [])  # list of AskResponse JSON (display only)
+st.session_state.setdefault("history", [])  # list of AgentResponse JSON, for display
+# The server remembers the conversation; the UI only keeps its id.
+st.session_state.setdefault("conversation_id", None)
+
+
+def reset_conversation() -> None:
+    forget_conversation(st.session_state.conversation_id)
+    st.session_state.conversation_id = None
+    st.session_state.history = []
 
 
 def set_dataset(key: str, filename: str, content: bytes) -> None:
@@ -151,9 +222,9 @@ def set_dataset(key: str, filename: str, content: bytes) -> None:
     with st.spinner(f"Uploading and profiling {filename}…"):
         info = upload_dataset(filename, content)
     if info:
+        reset_conversation()  # memory is tied to a dataset
         st.session_state.dataset = info
         st.session_state.upload_key = key
-        st.session_state.history = []
 
 
 with st.sidebar:
@@ -171,12 +242,15 @@ with st.sidebar:
             set_dataset(f"sample:{choice}", choice, path.read_bytes())
 
     st.divider()
+    if st.button("🧹 New conversation", width="stretch", help="Forget earlier questions"):
+        reset_conversation()
     st.caption(f"API: {BACKEND_URL}")
 
 st.title("📊 AI Data Analyst")
 st.write(
     "Upload a CSV and ask questions in plain English. "
-    "The AI writes pandas code, runs it, and shows the result."
+    "An AI agent plans the analysis, writes and runs pandas code (fixing its own "
+    "errors), and explains the result. Ask follow-up questions; it remembers the conversation."
 )
 
 dataset = st.session_state.dataset
@@ -190,18 +264,22 @@ with st.expander("Preview & column profile", expanded=False):
     st.dataframe(pd.DataFrame(dataset["preview"]), width="stretch", hide_index=True)
     st.dataframe(pd.DataFrame(dataset["columns"]), width="stretch", hide_index=True)
 
-for answer in st.session_state.history:
+for turn, answer in enumerate(st.session_state.history):
     with st.chat_message("user"):
         st.write(answer["question"])
     with st.chat_message("assistant"):
-        render_answer(answer)
+        render_answer(answer, key=f"t{turn}")
 
-question = st.chat_input("Ask a question, e.g. 'What is total revenue by region?'")
+question = st.chat_input(
+    "Ask a question, e.g. 'Compare revenue by region, then drill into the worst'"
+)
 if question:
     with st.chat_message("user"):
         st.write(question)
     with st.chat_message("assistant"):
-        with st.spinner("Thinking and running code…"):
-            answer = ask_question(dataset["dataset_id"], question)
-        render_answer(answer)
+        with st.spinner("Planning, running code and checking results…"):
+            answer = ask_question(dataset["dataset_id"], question, st.session_state.conversation_id)
+        render_answer(answer, key=f"t{len(st.session_state.history)}")
+    if "conversation_id" in answer:
+        st.session_state.conversation_id = answer["conversation_id"]
     st.session_state.history.append(answer)
