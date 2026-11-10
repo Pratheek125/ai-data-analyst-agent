@@ -36,6 +36,9 @@ from app.models import ColumnProfile, DatasetInfo
 
 _DATASET_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 PREVIEW_ROWS = 5
+# Text columns with at most this many distinct values get their values listed
+# in the profile, so the LLM filters on "North", not "north" or "N".
+MAX_TOP_VALUES = 20
 
 
 class DatasetNotFoundError(LookupError):
@@ -132,6 +135,9 @@ class DatasetStore:
                     max=_short_str(row.get("max")),
                 )
             )
+        for profile in profiles:
+            if profile.dtype == "VARCHAR" and (profile.approx_unique or 0) <= MAX_TOP_VALUES + 10:
+                profile.top_values = _exact_values(con, profile.name)
         return profiles
 
     # ------------------------------------------------------------------- read
@@ -153,6 +159,22 @@ class DatasetStore:
             # Same error as "missing", so we don't reveal anything about the filesystem.
             raise DatasetNotFoundError(dataset_id)
         return self.base_dir / dataset_id
+
+
+def _exact_values(con: duckdb.DuckDBPyConnection, column: str) -> list[str] | None:
+    """Distinct values of a text column, most frequent first; None if too many.
+
+    approx_unique from SUMMARIZE is an estimate, so we confirm with an exact query.
+    The column name is quoted as an SQL identifier ("" escapes a quote inside it).
+    """
+    quoted = '"' + column.replace('"', '""') + '"'
+    rows = con.sql(
+        f"SELECT {quoted} FROM data WHERE {quoted} IS NOT NULL "
+        f"GROUP BY 1 ORDER BY COUNT(*) DESC, 1 LIMIT {MAX_TOP_VALUES + 1}"
+    ).fetchall()
+    if len(rows) > MAX_TOP_VALUES:
+        return None
+    return [str(_short_str(r[0])) for r in rows]
 
 
 # --- small helpers: SUMMARIZE returns mixed types (and NaN/None) ------------

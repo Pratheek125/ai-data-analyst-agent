@@ -39,3 +39,22 @@ def test_empty_or_header_only_files_are_rejected(store: DatasetStore, content: b
         store.save_csv("bad.csv", content)
     # A failed upload must not leave a half-written dataset folder behind.
     assert list(store.base_dir.iterdir()) == []
+
+
+def test_low_cardinality_text_columns_list_their_values(small_dataset: DatasetInfo) -> None:
+    by_name = {c.name: c for c in small_dataset.columns}
+    # Most frequent first, ties broken alphabetically.
+    assert by_name["city"].top_values == ["Delhi", "Pune", "Mumbai"]
+    assert by_name["sales"].top_values is None  # only for text columns
+
+
+def test_high_cardinality_text_columns_do_not_list_values(store: DatasetStore) -> None:
+    rows = "\n".join(f"id{i},{i}" for i in range(50))
+    info = store.save_csv("ids.csv", f"code,n\n{rows}\n".encode())
+    assert info.columns[0].top_values is None
+
+
+def test_values_appear_in_prompt(small_dataset: DatasetInfo) -> None:
+    from app.prompts.code_generation import describe_dataset
+
+    assert "values (exact spelling): Delhi, Pune, Mumbai" in describe_dataset(small_dataset)

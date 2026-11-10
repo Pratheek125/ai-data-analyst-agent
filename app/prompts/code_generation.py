@@ -68,6 +68,8 @@ def describe_dataset(info: DatasetInfo) -> str:
             f"- {col.name}: {col.dtype} | {col.null_percent}% null | "
             f"~{col.approx_unique} distinct | {_truncate(col.min)} .. {_truncate(col.max)}"
         )
+        if col.top_values:
+            lines.append(f"    values (exact spelling): {', '.join(col.top_values)}")
     lines += ["", "Sample rows (JSON):"]
     for row in info.preview:
         lines.append(json.dumps({k: _truncate(v) for k, v in row.items()}, default=str))

@@ -24,6 +24,9 @@ class ColumnProfile(BaseModel):
     approx_unique: int | None = None
     min: str | None = None
     max: str | None = None
+    # All values of a low-cardinality text column (most frequent first), so
+    # generated filters use the exact spelling and case. None for other columns.
+    top_values: list[str] | None = None
 
 
 class DatasetInfo(BaseModel):
