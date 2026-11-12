@@ -6,10 +6,10 @@ fixes its own errors, and explains the result in plain language, with tables,
 interactive charts, and a full trace of every step and code attempt. Ask
 follow-up questions: it remembers the conversation.
 
-> **Status: Phase 3 of 5.** Agent loop with self-correction, multi-step
-> analysis and conversation memory, now with layered safety: code policy,
-> Docker sandbox, prompt-injection defences, rate limits and data expiry.
-> See the [roadmap](#roadmap).
+> **Status: Phase 4 of 5.** Agent loop with self-correction, multi-step
+> analysis and conversation memory; layered safety (code policy, Docker
+> sandbox, prompt-injection defences, rate limits, data expiry); and a
+> 100-question evaluation benchmark. See the [roadmap](#roadmap).
 
 ## Why this design?
 
@@ -66,7 +66,9 @@ is still available at `POST /ask/single` as a baseline.
 - **Layered safety** (see [Security](#security)): code policy, Docker sandbox,
   prompt-injection defences, rate limiting, automatic deletion of uploads
 - Tables, single-value answers and interactive Plotly charts
-- 193 pytest tests, including tests that attack the sandbox; no network needed
+- **Evaluation benchmark**: 100 questions with known answers over 5 datasets,
+  4 strategies compared, accuracy with confidence intervals, cost and latency
+- 246 pytest tests, including tests that attack the sandbox; no network needed
 
 ## Quick start
 
@@ -201,10 +203,11 @@ app/
   api/                 FastAPI app factory, dependencies, routes
 ui/streamlit_app.py    thin HTTP client UI
 docker/                sandbox image (pinned data libraries)
+evals/                 benchmark: questions, datasets, scorer, runner, report
 data/samples/          sales.csv, student_marks.csv (synthetic, seeded)
 scripts/               generate_sample_data.py
 tests/                 pytest suite (offline, uses the fake LLM)
-docs/                  phase1/2/3-walkthrough.md: file-by-file design notes, threat model
+docs/                  phase1–4 walkthroughs: file-by-file design notes, threat model, evaluation
 ```
 
 ## Testing
@@ -225,6 +228,43 @@ processes, covering timeouts, memory limits, syntax and runtime errors, and
 that secrets don't leak. Security tests attack each layer: blocked code,
 policy bypasses stopped at runtime, and (with the image built) network,
 filesystem and privilege escapes stopped by the container.
+
+## Evaluation
+
+`evals/` holds a benchmark of **100 questions with known answers** over 5
+datasets (2 synthetic, plus public Seattle weather, Palmer penguins and
+Gapminder data), covering lookups, aggregations, rankings, dates, missing
+values, multi-step analysis, follow-up questions and unanswerable questions.
+Expected answers are generated from reviewed reference code, and a tolerant
+scorer accepts any reasonable form of a right answer (renamed columns,
+rounding, row order) but not wrong values.
+
+Four strategies are compared to show what each part of the agent is worth:
+the full agent, the agent without planning, the agent without self-correction,
+and the Phase 1 single-shot pipeline.
+
+| Strategy | Accuracy (95% CI) | Avg LLM calls | Latency p50 |
+|---|---|---|---|
+| agent | *run the benchmark* | | |
+| agent-no-plan | | | |
+| agent-no-retry | | | |
+| single | | | |
+
+*To fill in this table, run the benchmark with your model (instructions in
+[evals/README.md](evals/README.md)); the report prints these numbers plus
+results by category and a significance test between strategies.* An oracle
+LLM that answers with the reference code scores 100% on every strategy, and
+a model that ignores the question scores 0%, which checks the benchmark itself.
+
+```bash
+python -m evals.run --strategy all --min-interval 6
+```
+
+```bash
+python -m evals.report evals/results/*_agent.jsonl evals/results/*_single.jsonl
+```
+
+Design notes: [docs/phase4-walkthrough.md](docs/phase4-walkthrough.md).
 
 ## Security
 
@@ -249,7 +289,7 @@ a microVM service such as E2B. Without the Docker image, code runs
 - [x] **Phase 1**: upload → question → generated pandas code → result/chart
 - [x] **Phase 2**: agent loop: plan, execute, self-correct, summarise; multi-step via saved results; conversation memory; step trace
 - [x] **Phase 3**: code policy, Docker sandbox, prompt-injection defences, rate limiting, upload expiry
-- [ ] **Phase 4**: benchmark of ~100 questions over 3–5 datasets: accuracy, latency, cost; model and strategy comparisons
+- [x] **Phase 4**: 100-question benchmark over 5 datasets; scorer, runner, 4 strategies, report with confidence intervals
 - [ ] **Phase 5**: SQL database connections, Langfuse tracing, Docker Compose, cloud deployment, results table
 
 ## Tested with
