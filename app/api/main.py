@@ -25,7 +25,7 @@ from app.agent.memory import ConversationStore
 from app.api.routes import router
 from app.config import Settings, get_settings
 from app.data.store import DatasetStore
-from app.executor.sandbox import CodeExecutor
+from app.executor.sandbox import create_executor
 from app.llm import LLMClient, create_llm_client
 from app.services.analyst import AnalystService
 
@@ -40,18 +40,16 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
 
     app = FastAPI(
         title="AI Data Analyst Agent",
-        version="0.2.0",
+        version="0.3.0",
         description=(
             "Upload a CSV, ask questions in plain English, get answers computed with pandas."
         ),
     )
 
     store = DatasetStore(settings.upload_dir)
-    executor = CodeExecutor(
-        timeout_seconds=settings.exec_timeout_seconds,
-        memory_limit_mb=settings.exec_memory_limit_mb,
-        max_result_rows=settings.exec_max_result_rows,
-    )
+    # Docker sandbox or local subprocess, per EXEC_BACKEND (fails fast if
+    # EXEC_BACKEND=docker but Docker/the image is missing).
+    executor = create_executor(settings)
     conversations = ConversationStore()
     artifacts = ArtifactStore(settings.upload_dir)
     app.state.settings = settings
@@ -71,5 +69,10 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
     )
 
     app.include_router(router)
-    logger.info("Started with LLM provider=%s model=%s", llm.provider, llm.model)
+    logger.info(
+        "Started with LLM provider=%s model=%s, sandbox=%s",
+        llm.provider,
+        llm.model,
+        executor.backend,
+    )
     return app

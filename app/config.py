@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     exec_timeout_seconds: float = Field(default=15.0, gt=0)
     exec_memory_limit_mb: int = Field(default=1024, gt=0)
     exec_max_result_rows: int = Field(default=500, gt=0)
+    # Where generated code runs (Phase 3):
+    #   auto       Docker if the sandbox image is built, else a local subprocess (with a warning)
+    #   docker     always Docker; refuse to start without it
+    #   subprocess always a local process (fast, but no network/file isolation)
+    exec_backend: Literal["auto", "docker", "subprocess"] = "auto"
+    exec_docker_image: str = "ai-analyst-sandbox:latest"
+    exec_docker_cpus: float = Field(default=1.0, gt=0)
+    exec_max_concurrent: int = Field(default=4, ge=1)  # code runs at once, server-wide
 
     # --- Agent (Phase 2) ---------------------------------------------------
     # Strategy switches. Phase 4 compares answers with these on and off.

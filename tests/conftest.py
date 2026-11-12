@@ -48,7 +48,14 @@ def executor() -> CodeExecutor:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     # _env_file=None: ignore any real .env so tests never pick up real API keys.
-    return Settings(_env_file=None, llm_provider="fake", upload_dir=tmp_path / "api-uploads")
+    # The subprocess backend keeps API tests fast and independent of Docker;
+    # the Docker runner has its own tests (test_docker_sandbox.py).
+    return Settings(
+        _env_file=None,
+        llm_provider="fake",
+        upload_dir=tmp_path / "api-uploads",
+        exec_backend="subprocess",
+    )
 
 
 @pytest.fixture

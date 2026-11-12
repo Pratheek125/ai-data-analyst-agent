@@ -46,7 +46,13 @@ router = APIRouter()
 
 @router.get("/health")
 def health(analyst: AnalystDep) -> dict[str, str]:
-    return {"status": "ok", "llm_provider": analyst.llm.provider, "llm_model": analyst.llm.model}
+    return {
+        "status": "ok",
+        "llm_provider": analyst.llm.provider,
+        "llm_model": analyst.llm.model,
+        # "docker" = isolated; "subprocess" = NOT isolated from network/files.
+        "sandbox": analyst.executor.backend,
+    }
 
 
 @router.post("/datasets", status_code=status.HTTP_201_CREATED)
