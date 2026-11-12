@@ -38,7 +38,7 @@ class JobSpec:
     cpu_seconds: int
     artifacts: dict[str, Path] = field(default_factory=dict)
     save_result_to: Path | None = None
-    allowed_imports: list[str] | None = None
+    denied_imports: list[str] | None = None  # None = no runtime restrictions
 
 
 @dataclass
@@ -75,7 +75,7 @@ class SandboxRunner(ABC):
             "max_rows": spec.max_rows,
             "memory_limit_mb": spec.memory_limit_mb,
             "cpu_seconds": spec.cpu_seconds,
-            "allowed_imports": spec.allowed_imports,
+            "denied_imports": spec.denied_imports,
         }
         (workdir / "job.json").write_text(json.dumps(job), encoding="utf-8")
 

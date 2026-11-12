@@ -84,8 +84,9 @@ docs/                  Walkthroughs / design notes
      process I/O, no eval/exec/open, no `__dunder__`, literal-only
      `df.query()`. Violations → `ExecutionResult(blocked=True)`, fed back to
      the agent as a "SafetyPolicyError" (NOT wrapped as untrusted).
-  2. Harness runtime: restricted `__builtins__`, allowlisted `__import__`,
-     getattr refuses `_names`, `fig.show()` is a no-op.
+  2. Harness runtime: restricted `__builtins__`, `__import__` with a DENYlist
+     (`DENIED_RUNTIME_MODULES`; an allowlist breaks library-internal lazy
+     imports like strftime → time), getattr refuses `_names`, `fig.show()` no-op.
   3. Runner: the Docker container is the real security boundary. The subprocess
      runner is NOT (no network/file isolation): /health and the UI say so.
 - **EXEC_BACKEND=auto** uses Docker only if the image is built; `docker` fails

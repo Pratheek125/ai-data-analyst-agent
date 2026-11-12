@@ -120,3 +120,16 @@ def test_fig_show_is_a_harmless_no_op(executor, store, small_dataset) -> None:
     out = executor.run(code, store.data_path(small_dataset.dataset_id))
     assert out.success, out.error
     assert out.chart_json is not None
+
+
+def test_library_internal_imports_are_not_blocked(executor, store, small_dataset) -> None:
+    # Regression (found by the eval benchmark): strftime imports `time` internally.
+    code = "result = df['month'].iloc[0].strftime('%Y-%m-%d')"
+    out = executor.run(code, store.data_path(small_dataset.dataset_id))
+    assert out.success, out.error
+    assert out.result.value == "2024-01-01"
+
+
+def test_static_layer_still_rejects_writing_import_time(executor, store, small_dataset) -> None:
+    out = executor.run("import time\nresult = 1", store.data_path(small_dataset.dataset_id))
+    assert out.blocked

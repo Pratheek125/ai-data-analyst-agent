@@ -49,6 +49,28 @@ ALLOWED_IMPORTS: frozenset[str] = frozenset(
     }
 )
 
+# Runtime backstop (used by the harness, not by the static check above).
+#
+# Why a DENYlist at runtime when the static check uses an ALLOWlist? Python
+# resolves `__import__` from the builtins of the code that is *currently
+# running*, and that includes imports done lazily inside C libraries while
+# the generated code is on the stack. E.g. `Timestamp.strftime()` imports the
+# harmless `time` module internally. An allowlist at runtime breaks such
+# legitimate library calls (the evaluation benchmark caught exactly this), so
+# the runtime layer only refuses modules that give file, network, process or
+# interpreter access. Code the model *writes* still faces the strict allowlist.
+DENIED_RUNTIME_MODULES: frozenset[str] = frozenset(
+    {
+        "os", "posix", "nt", "sys", "subprocess", "socket", "ssl", "select", "selectors",
+        "shutil", "pathlib", "io", "_io", "glob", "tempfile", "fileinput", "builtins",
+        "importlib", "ctypes", "_ctypes", "cffi", "multiprocessing", "threading", "_thread",
+        "signal", "resource", "fcntl", "pty", "tty", "pickle", "_pickle", "marshal", "shelve",
+        "dbm", "sqlite3", "duckdb", "urllib", "urllib3", "http", "httpx", "requests",
+        "ftplib", "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc", "asyncio",
+        "webbrowser", "code", "codeop", "runpy", "gc", "inspect",
+    }
+)  # fmt: skip
+
 # Built-in functions that run code, touch files, or expose interpreter state.
 BLOCKED_CALLS: frozenset[str] = frozenset(
     {

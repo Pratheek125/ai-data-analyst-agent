@@ -40,7 +40,7 @@ from app.executor.runners import (
     docker_image_available,
 )
 from app.models import ExecutionResult
-from app.security.code_policy import ALLOWED_IMPORTS, check_code, format_violations
+from app.security.code_policy import DENIED_RUNTIME_MODULES, check_code, format_violations
 
 logger = logging.getLogger(__name__)
 MAX_STDERR_CHARS = 2000
@@ -139,7 +139,7 @@ class CodeExecutor:
                 cpu_seconds=math.ceil(self.timeout_seconds) + 1,
                 artifacts=dict(artifacts or {}),
                 save_result_to=save_result_to,
-                allowed_imports=sorted(ALLOWED_IMPORTS) if self.enforce_policy else None,
+                denied_imports=sorted(DENIED_RUNTIME_MODULES) if self.enforce_policy else None,
             )
             outcome = self.runner.run(workdir, spec, self.timeout_seconds)
 

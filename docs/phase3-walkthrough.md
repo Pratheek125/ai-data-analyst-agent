@@ -75,9 +75,18 @@ dangerous in Python is impossible.
 ## Harness runtime restrictions (`app/executor/harness.py`)
 
 **What:** The code is `exec`'d with a custom `__builtins__`: only safe
-functions, an `__import__` that only accepts allowlisted modules, and
-`getattr`/`hasattr` that refuse names starting with `_`. Library code keeps
-the normal builtins; only the generated code is restricted.
+functions, an `__import__` that refuses dangerous modules (`os`, `subprocess`,
+`socket`, `pickle`, `ctypes`, …), and `getattr`/`hasattr` that refuse names
+starting with `_`. Library code keeps the normal builtins.
+
+**Why a denylist here when the static check uses an allowlist?** Python looks
+up `__import__` from the builtins of the code currently running, and that
+includes imports a C library does lazily *while* the generated code is on the
+stack. The first version used an allowlist here too, and the Phase 4
+benchmark found that `Timestamp.strftime()` failed with "import of 'time' is
+not allowed". So the static layer stays strict about what the model *writes*,
+and the runtime layer only blocks capabilities (files, network, processes,
+interpreter internals). Regression tests cover both.
 
 **Why:** It catches what slips past the static checks, e.g. a dunder name built
 at runtime (`getattr(df, "_" + "_class__")`). Tests disable the static layer

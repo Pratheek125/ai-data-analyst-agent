@@ -186,17 +186,21 @@ SAFE_BUILTINS = [
 ]  # fmt: skip
 
 
-def make_restricted_builtins(allowed_imports: set[str]) -> dict[str, Any]:
+def make_restricted_builtins(denied_imports: set[str]) -> dict[str, Any]:
     """The builtins the generated code sees: no open/eval/exec/compile/input,
-    an import that only allows listed modules, and getattr/hasattr that refuse
-    private names. Library code (pandas etc.) keeps the normal builtins: this
-    only applies to the code we exec."""
+    an import that refuses dangerous modules, and getattr/hasattr that refuse
+    private names.
+
+    The import guard is a DENYlist on purpose: imports done lazily inside
+    libraries (e.g. `Timestamp.strftime()` importing `time`) also pass through
+    it while the generated code is running, so an allowlist would break normal
+    pandas calls. See DENIED_RUNTIME_MODULES in app/security/code_policy.py."""
     import builtins
 
     safe = {name: getattr(builtins, name) for name in SAFE_BUILTINS}
 
     def safe_import(name, globals=None, locals=None, fromlist=(), level=0):  # noqa: A002
-        if level != 0 or name.split(".")[0] not in allowed_imports:
+        if level == 0 and name.split(".")[0] in denied_imports:
             raise ImportError(f"import of '{name}' is not allowed")
         return builtins.__import__(name, globals, locals, fromlist, level)
 
@@ -255,8 +259,8 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
     for name, path in job.get("artifacts", {}).items():
         namespace[name] = pq.read_table(path).to_pandas(date_as_object=False)
     # Phase 3: restricted builtins (set last, after our own imports are done).
-    if job.get("allowed_imports") is not None:
-        namespace["__builtins__"] = make_restricted_builtins(set(job["allowed_imports"]))
+    if job.get("denied_imports") is not None:
+        namespace["__builtins__"] = make_restricted_builtins(set(job["denied_imports"]))
     stdout_buffer = io.StringIO()
 
     def captured_stdout() -> str:
