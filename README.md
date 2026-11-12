@@ -1,13 +1,15 @@
 # 📊 AI Data Analyst Agent
 
 Upload a CSV, ask a question in plain English, and an LLM **agent** answers it:
-it plans the analysis, **writes pandas code that runs in an isolated process**,
+it plans the analysis, **writes pandas code that runs in a locked-down Docker sandbox**,
 fixes its own errors, and explains the result in plain language, with tables,
 interactive charts, and a full trace of every step and code attempt. Ask
 follow-up questions: it remembers the conversation.
 
-> **Status: Phase 2 of 5.** Agent loop with self-correction, multi-step
-> analysis and conversation memory. See the [roadmap](#roadmap).
+> **Status: Phase 3 of 5.** Agent loop with self-correction, multi-step
+> analysis and conversation memory, now with layered safety: code policy,
+> Docker sandbox, prompt-injection defences, rate limits and data expiry.
+> See the [roadmap](#roadmap).
 
 ## Why this design?
 
@@ -27,8 +29,10 @@ flowchart LR
     A -->|profile| DS[(DatasetStore<br/>DuckDB → Parquet)]
     A <-->|history, saved results| M[(ConversationStore<br/>+ r1, r2… Parquet)]
     A -->|plan / code / fix / summary| L[LLM client<br/>OpenAI / Anthropic / Gemini / Fake]
-    A -->|code| E[CodeExecutor]
-    E -->|subprocess: python -I harness.py<br/>timeout · memory/CPU limits · no secrets| H[Harness<br/>df, r1…, pd, np, px]
+    A -->|code| P{Code policy<br/>AST checks}
+    P -->|allowed| E[CodeExecutor]
+    P -.->|blocked: SafetyPolicyError<br/>fed back to the agent| A
+    E -->|docker run: no network · read-only fs<br/>nobody user · mem/CPU/pids limits| H[Harness<br/>restricted builtins<br/>df, r1…, pd, np, px]
     H -->|result + chart JSON,<br/>table saved as Parquet| A
     A -->|summary + step trace| API
 ```
@@ -36,8 +40,9 @@ flowchart LR
 **What happens on `POST /ask`:**
 1. **Plan:** the LLM splits the question into 1–4 steps (JSON). An unusable plan
    falls back to one step.
-2. **Code → execute → check**, per step: the code runs in a fresh child process
-   with the data as `df` and earlier results as `r1`, `r2`, …
+2. **Code → check → execute**, per step: the code is checked against a safety
+   policy, then runs in a fresh, network-less container with the data as `df`
+   and earlier results as `r1`, `r2`, …
 3. **Self-correct:** if the code crashes, returns nothing, returns 0 rows, or
    skips a required chart, the model gets its code plus the trimmed error or a
    hint and tries again (max 3 attempts).
@@ -58,10 +63,10 @@ is still available at `POST /ask/single` as a baseline.
   and exact category values
 - Provider-agnostic LLM layer: switch OpenAI / Anthropic / Gemini with one env var
 - **Fake provider**: the whole app runs offline with no API key (demo mode and tests)
-- Isolated execution: separate process, timeout, memory/CPU limits, API keys stripped from its environment
+- **Layered safety** (see [Security](#security)): code policy, Docker sandbox,
+  prompt-injection defences, rate limiting, automatic deletion of uploads
 - Tables, single-value answers and interactive Plotly charts
-- Clean, user-code-only tracebacks (the basis for Phase 2 self-correction)
-- 105 pytest tests; no network needed
+- 193 pytest tests, including tests that attack the sandbox; no network needed
 
 ## Quick start
 
@@ -74,6 +79,15 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env               # Windows: copy .env.example .env
+```
+
+**Build the sandbox image** (needs [Docker](https://docs.docker.com/get-docker/)
+running). Without it the app still works, but generated code runs in a plain
+local process that is **not** isolated from your network and files; the UI
+warns you when that's the case.
+
+```bash
+docker build -f docker/sandbox.Dockerfile -t ai-analyst-sandbox:latest .
 ```
 
 Run the API and the UI in **two terminals** (venv activated in both):
@@ -134,9 +148,16 @@ loaded by `app/config.py`.
 | `AGENT_MEMORY_FULL_TURNS` | `4` | Recent turns shown to the model in full |
 | `AGENT_MEMORY_TOKEN_BUDGET` | `3000` | Max estimated tokens of history per prompt |
 | `AGENT_MAX_ARTIFACTS` | `8` | Saved results kept per conversation |
+| `EXEC_BACKEND` | `auto` | `docker` (sandbox), `subprocess` (not isolated), `auto` (Docker if the image exists) |
+| `EXEC_DOCKER_IMAGE` | `ai-analyst-sandbox:latest` | Sandbox image name |
+| `EXEC_MAX_CONCURRENT` | `4` | Code runs at once, server-wide |
 | `EXEC_TIMEOUT_SECONDS` | `15` | Wall-clock limit for generated code |
-| `EXEC_MEMORY_LIMIT_MB` | `1024` | Memory cap for the child process (Linux) |
+| `EXEC_MEMORY_LIMIT_MB` | `1024` | Memory cap for generated code |
 | `EXEC_MAX_RESULT_ROWS` | `500` | Rows returned for table results |
+| `RATE_LIMIT_ASK_PER_MINUTE` | `10` | Questions per client per minute |
+| `RATE_LIMIT_UPLOADS_PER_HOUR` | `20` | Uploads per client per hour |
+| `TRUST_PROXY_HEADERS` | `false` | Use `X-Forwarded-For` (only behind your own proxy) |
+| `UPLOAD_TTL_HOURS` | `24` | Uploads deleted this long after upload (`0` = keep) |
 | `MAX_UPLOAD_MB` | `50` | Upload size limit |
 | `BACKEND_URL` | `http://localhost:8000` | Where the UI finds the API |
 
@@ -144,13 +165,16 @@ loaded by `app/config.py`.
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/health` | Status and configured LLM |
+| `GET` | `/health` | Status, LLM, sandbox backend, retention |
 | `POST` | `/datasets` | Upload a CSV (multipart `file`) → dataset profile |
-| `GET` | `/datasets/{id}` | Dataset profile |
+| `GET` | `/datasets/{id}` | Dataset profile (incl. security warnings) |
+| `DELETE` | `/datasets/{id}` | Delete an upload, its saved results and conversations |
 | `POST` | `/ask` | `{"dataset_id", "question", "conversation_id"?}` → summary + step trace |
 | `POST` | `/ask/single` | Phase 1 single-shot baseline → code, result, chart |
 | `GET` | `/conversations/{id}` | Questions and answers so far |
 | `DELETE` | `/conversations/{id}` | Forget a conversation and its saved results |
+
+`/ask`, `/ask/single` and uploads are rate-limited per client (HTTP 429 with `Retry-After`).
 
 ```bash
 curl -F "file=@data/samples/sales.csv" localhost:8000/datasets
@@ -169,15 +193,18 @@ app/
   llm/                 base.py (interface) · providers.py (adapters) · factory.py
   prompts/             prompt templates, versioned in code
   data/store.py        CSV → DuckDB → Parquet + column profile
-  executor/            code_extractor.py · sandbox.py (parent) · harness.py (child)
+  executor/            code_extractor.py · sandbox.py · runners.py (subprocess/Docker) · harness.py
+  security/            code_policy.py · injection.py · rate_limit.py
+  data/cleanup.py      upload expiry worker
   services/analyst.py  Phase 1 single-shot pipeline (baseline)
   agent/               Phase 2: loop.py · planner.py · prompts.py · memory.py · artifacts.py
   api/                 FastAPI app factory, dependencies, routes
 ui/streamlit_app.py    thin HTTP client UI
+docker/                sandbox image (pinned data libraries)
 data/samples/          sales.csv, student_marks.csv (synthetic, seeded)
 scripts/               generate_sample_data.py
 tests/                 pytest suite (offline, uses the fake LLM)
-docs/                  phase1/phase2-walkthrough.md: file-by-file design notes
+docs/                  phase1/2/3-walkthrough.md: file-by-file design notes, threat model
 ```
 
 ## Testing
@@ -195,25 +222,37 @@ every LLM reply in order (plan, code, fix, summary), so agent tests like
 "the code fails, the fix call sees the error, the retry succeeds" are free,
 fast and deterministic. Executor tests really launch child
 processes, covering timeouts, memory limits, syntax and runtime errors, and
-that secrets don't leak.
+that secrets don't leak. Security tests attack each layer: blocked code,
+policy bypasses stopped at runtime, and (with the image built) network,
+filesystem and privilege escapes stopped by the container.
 
-## Safety: current limits
+## Security
 
-Phase 1 runs generated code in a separate process with a timeout, memory/CPU
-limits (Linux/macOS), a temporary working directory, and an environment
-**without your API keys**. This is **not yet a security sandbox**: the code
-could still import `os`, read files your user can read, or use the network.
-Only run Phase 1 locally with data and models you trust. Phase 3 adds
-container isolation, no network access, static checks on imports and calls,
-prompt-injection defences and rate limiting.
+Running LLM-written code on uploaded data is risky, so safety is layered;
+no single layer is trusted to be perfect. Full threat model and design notes:
+[docs/phase3-walkthrough.md](docs/phase3-walkthrough.md).
+
+| Threat | Defences |
+|---|---|
+| Harmful generated code | **Code policy** (AST allowlist of imports; no file/network/process I/O, `eval`/`exec`/`open`, `__dunder__`) → **restricted builtins** at runtime → **Docker sandbox**: no network, read-only filesystem, non-root, no capabilities, memory/CPU/process limits, no secrets |
+| Prompt injection in uploaded data | Data wrapped as `<untrusted_data>` in every prompt with a "data, never instructions" rule; spoofed tags neutralised; full upload scan with a visible warning; images stripped from summaries (exfiltration via image URLs) |
+| Abuse and resource exhaustion | Per-client rate limits (429), server-wide concurrency cap, timeouts, max steps × attempts per question |
+| Data retention | Uploads, their results and conversations deleted 24 h after upload; "Delete my data" button |
+
+**Known limits:** there's no authentication yet (dataset ids are unguessable
+random values, not access control). Containers share the host kernel; for
+hostile multi-tenant use, run the sandbox under gVisor or switch the runner to
+a microVM service such as E2B. Without the Docker image, code runs
+**unisolated** (the UI shows a warning).
 
 ## Roadmap
 - [x] **Phase 1**: upload → question → generated pandas code → result/chart
 - [x] **Phase 2**: agent loop: plan, execute, self-correct, summarise; multi-step via saved results; conversation memory; step trace
-- [ ] **Phase 3**: hardened sandbox (Docker/E2B, no network), import/AST checks, prompt-injection defences, rate limiting, upload expiry
+- [x] **Phase 3**: code policy, Docker sandbox, prompt-injection defences, rate limiting, upload expiry
 - [ ] **Phase 4**: benchmark of ~100 questions over 3–5 datasets: accuracy, latency, cost; model and strategy comparisons
 - [ ] **Phase 5**: SQL database connections, Langfuse tracing, Docker Compose, cloud deployment, results table
 
 ## Tested with
 Python 3.13 · FastAPI 0.162 · Pydantic 2.14 · DuckDB 2.0 · pandas 3.1 ·
-pyarrow 26 · Plotly 7.1 · Streamlit 1.67 · openai 3.48 · anthropic 2.7 · google-genai 3.0
+pyarrow 26 · Plotly 7.1 · Streamlit 1.67 · openai 3.48 · anthropic 2.7 · google-genai 3.0 ·
+Docker 29
