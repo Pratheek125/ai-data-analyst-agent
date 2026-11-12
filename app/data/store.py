@@ -42,6 +42,12 @@ from app.security.injection import INJECTION_PATTERN, find_injection
 
 _DATASET_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 PREVIEW_ROWS = 5
+# Strings that mean "missing" in common exports (R writes NA, Excel #N/A, ...).
+# DuckDB only treats empty cells as NULL by default, so a numeric column with
+# "NA" in it would be read as text. Same idea as pandas' default na_values.
+# Trade-off: a real value spelled exactly like these (e.g. the country code
+# "NA" for Namibia) also becomes missing, which is what pandas does too.
+MISSING_MARKERS = ["", "NA", "N/A", "n/a", "NaN", "nan", "NULL", "null", "#N/A"]
 # Text columns with at most this many distinct values get their values listed
 # in the profile, so the LLM filters on "North", not "north" or "N".
 MAX_TOP_VALUES = 20
@@ -116,7 +122,7 @@ class DatasetStore:
         con = duckdb.connect()  # in-memory database, discarded afterwards
         try:
             try:
-                rel = con.read_csv(str(csv_path))
+                rel = con.read_csv(str(csv_path), na_values=MISSING_MARKERS)
                 rel.create_view("data")
                 n_rows: int = con.sql("SELECT COUNT(*) FROM data").fetchall()[0][0]
             except duckdb.Error as exc:

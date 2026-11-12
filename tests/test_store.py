@@ -58,3 +58,12 @@ def test_values_appear_in_prompt(small_dataset: DatasetInfo) -> None:
     from app.prompts.code_generation import describe_dataset
 
     assert "values (exact spelling): Delhi, Pune, Mumbai" in describe_dataset(small_dataset)
+
+
+def test_common_missing_markers_are_read_as_missing(store: DatasetStore) -> None:
+    csv = b"species,mass,sex\nAdelie,3750,male\nAdelie,NA,NA\nGentoo,N/A,female\nGentoo,4500,\n"
+    info = store.save_csv("penguins.csv", csv)
+    by_name = {c.name: c for c in info.columns}
+    assert by_name["mass"].dtype == "BIGINT"  # not VARCHAR because of "NA"
+    assert by_name["mass"].null_percent == 50.0
+    assert by_name["sex"].null_percent == 50.0
