@@ -17,3 +17,7 @@ uploads/
 .DS_Store
 .idea/
 .vscode/
+
+# Benchmark outputs (keep the folder README)
+evals/results/*
+!evals/results/README.md
