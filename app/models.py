@@ -39,6 +39,8 @@ class DatasetInfo(BaseModel):
     columns: list[ColumnProfile]
     # A few rows as JSON-safe records, for the UI preview and the LLM prompt.
     preview: list[dict[str, Any]]
+    # Security warnings found at upload, e.g. text that looks like prompt injection.
+    warnings: list[str] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------

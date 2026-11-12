@@ -260,6 +260,8 @@ if dataset is None:
 
 st.subheader(f"Dataset: {dataset['filename']}")
 st.caption(f"{dataset['n_rows']:,} rows · {dataset['n_columns']} columns")
+for warning in dataset.get("warnings", []):
+    st.warning(f"⚠️ {warning}")
 with st.expander("Preview & column profile", expanded=False):
     st.dataframe(pd.DataFrame(dataset["preview"]), width="stretch", hide_index=True)
     st.dataframe(pd.DataFrame(dataset["columns"]), width="stretch", hide_index=True)

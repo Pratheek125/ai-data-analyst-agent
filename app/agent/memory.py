@@ -24,6 +24,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.security.injection import wrap_untrusted
+
 
 class ArtifactRef(BaseModel):
     """A saved result table that later code can use as a variable (e.g. `r3`)."""
@@ -104,13 +106,14 @@ def render_saved_results(conversation: Conversation) -> str:
     """Prompt section listing the preloaded result variables (r1, r2, ...)."""
     if not conversation.artifacts:
         return ""
-    lines = ["## Saved results (preloaded as DataFrames)"]
+    lines = []
     for ref in conversation.artifacts.values():
         cols = ", ".join(f"{c} ({t})" for c, t in zip(ref.columns, ref.dtypes, strict=False))
         lines.append(f"- {ref.name}: from {ref.source}. {ref.n_rows} rows; columns: {cols}")
         for row in ref.preview_rows:
             lines.append(f"    {row}")
-    return "\n".join(lines)
+    # Names and preview values come from the data: untrusted.
+    return "## Saved results (preloaded as DataFrames)\n" + wrap_untrusted("\n".join(lines))
 
 
 # ---------------------------------------------------------------------------
@@ -166,7 +169,7 @@ def _compose(conversation: Conversation, first: int, n_full: int) -> str:
     turns = conversation.turns
     live = set(conversation.artifacts)
     split = len(turns) - n_full  # turns[first:split] condensed, turns[split:] in full
-    parts = ["## Conversation so far (oldest first)"]
+    parts: list[str] = []
     if first > 0:
         parts.append(f"({first} earlier turn(s) omitted)")
     condensed = [
@@ -177,7 +180,8 @@ def _compose(conversation: Conversation, first: int, n_full: int) -> str:
     if condensed:
         parts.append("Earlier turns (condensed):\n" + "\n".join(condensed))
     parts += [_render_full(i + 1, turns[i], live) for i in range(split, len(turns))]
-    return "\n\n".join(parts)
+    # Summaries were written from data and could carry injected text forward.
+    return "## Conversation so far (oldest first)\n" + wrap_untrusted("\n\n".join(parts))
 
 
 def render_history(conversation: Conversation, full_turns: int, token_budget: int) -> str:

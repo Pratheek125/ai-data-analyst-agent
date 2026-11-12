@@ -71,6 +71,7 @@ from app.models import (
     TokenUsage,
 )
 from app.prompts.code_generation import describe_dataset
+from app.security.injection import strip_markdown_images, wrap_untrusted
 
 
 @dataclass(frozen=True)
@@ -378,15 +379,17 @@ class AgentService:
                 continue
             execution = s.attempts[s.chosen_attempt - 1].execution  # type: ignore[operator]
             chart = "yes" if execution.chart_json else "no"
+            preview = render_result_preview(execution.result, max_rows=15)
             blocks.append(
                 f"{header}\nStatus: succeeded\nChart shown to the user: {chart}\n"
-                f"Result:\n{render_result_preview(execution.result, max_rows=15)}"
+                f"Result:\n{wrap_untrusted(preview)}"
             )
         prompt = build_summary_prompt(ctx.question, blocks)
         reply = self._caller(ctx.tracker)(
             SUMMARY_SYSTEM, [ChatMessage(role="user", content=prompt)], "summary"
         ).strip()
-        return reply or "The analysis finished; see the results below."
+        # Images in model-written Markdown can leak data via their URL when displayed.
+        return strip_markdown_images(reply) or "The analysis finished; see the results below."
 
     # ----------------------------------------------------------------- memory
 

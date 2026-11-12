@@ -33,6 +33,7 @@ from typing import Any
 import duckdb
 
 from app.models import ColumnProfile, DatasetInfo
+from app.security.injection import INJECTION_PATTERN, find_injection
 
 _DATASET_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 PREVIEW_ROWS = 5
@@ -106,6 +107,7 @@ class DatasetStore:
             preview: list[dict[str, Any]] = json.loads(
                 preview_df.to_json(orient="records", date_format="iso")
             )
+            warnings = self._scan_for_injection(con, columns)
         finally:
             con.close()
 
@@ -116,7 +118,38 @@ class DatasetStore:
             n_columns=len(columns),
             columns=columns,
             preview=preview,
+            warnings=warnings,
         )
+
+    @staticmethod
+    def _scan_for_injection(
+        con: duckdb.DuckDBPyConnection, columns: list[ColumnProfile]
+    ) -> list[str]:
+        """Warn about text that looks like instructions to an AI (prompt injection).
+
+        Scans column names and EVERY value of every text column (not just the
+        preview), because any cell can reach the model later inside a result.
+        Flagged data is still usable; it's treated as data only.
+        """
+        warnings: list[str] = []
+        for col in columns:
+            snippet = find_injection(col.name)
+            if snippet:
+                warnings.append(f"Column name '{col.name}' looks like an instruction to an AI.")
+            if col.dtype != "VARCHAR":
+                continue
+            quoted = '"' + col.name.replace('"', '""') + '"'
+            rows = con.execute(
+                f"SELECT {quoted} FROM data WHERE regexp_matches({quoted}, ?, 'i') LIMIT 1",
+                [INJECTION_PATTERN],
+            ).fetchall()
+            if rows:
+                example = find_injection(str(rows[0][0])) or "suspicious text"
+                warnings.append(
+                    f"Column '{col.name}' contains text that looks like instructions to an AI "
+                    f'(e.g. "{example[:60]}"). It will be treated strictly as data.'
+                )
+        return warnings
 
     @staticmethod
     def _profile(con: duckdb.DuckDBPyConnection) -> list[ColumnProfile]:

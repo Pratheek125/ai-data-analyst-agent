@@ -20,8 +20,9 @@ import json
 from typing import Any
 
 from app.models import PlanStep, ResultPayload, TableResult
+from app.security.injection import UNTRUSTED_DATA_RULE, wrap_untrusted
 
-PROMPT_VERSION = "agent-v1"
+PROMPT_VERSION = "agent-v2"  # v2: untrusted-data wrapping + safety policy rule
 
 # ---------------------------------------------------------------------------
 # PLAN
@@ -55,7 +56,7 @@ Reply with JSON only, no prose and no code fences, in exactly this shape:
 
 
 def plan_system_prompt(max_steps: int) -> str:
-    return _PLAN_SYSTEM.format(max_steps=max_steps)
+    return _PLAN_SYSTEM.format(max_steps=max_steps) + "\n\n" + UNTRUSTED_DATA_RULE
 
 
 def build_plan_prompt(dataset_text: str, memory_text: str, question: str) -> str:
@@ -70,7 +71,8 @@ def build_plan_prompt(dataset_text: str, memory_text: str, question: str) -> str
 # CODE
 # ---------------------------------------------------------------------------
 
-CODE_SYSTEM = """\
+CODE_SYSTEM = (
+    """\
 You are an expert data analyst who writes Python pandas code for ONE step of \
 an analysis plan.
 
@@ -104,7 +106,11 @@ or system access, no eval/exec/open, no __dunder__ attributes, no reading or \
 writing files (read_csv, to_csv, ...). Use boolean indexing instead of \
 df.query()/df.eval().
 
-Reply with exactly one ```python code block and nothing else."""
+Reply with exactly one ```python code block and nothing else.
+
+"""
+    + UNTRUSTED_DATA_RULE
+)
 
 
 def build_code_prompt(
@@ -161,8 +167,13 @@ _FIX_SUFFIX = "Fix the code. Reply with the complete corrected code in one ```py
 
 
 def error_feedback(error: str, column_names: list[str], artifact_names: list[str]) -> str:
-    """Feedback for code that crashed (or for a reply with no code)."""
-    parts = [f"That code failed with this error:\n```\n{trim_error(error)}\n```"]
+    """Feedback for code that crashed, was blocked, or for a reply with no code."""
+    if error.startswith("SafetyPolicyError"):
+        # Our own policy message (it contains real instructions): not wrapped.
+        parts = [f"That code was rejected:\n```\n{error}\n```"]
+    else:
+        # Tracebacks can echo data values (e.g. KeyError: '<cell text>'), so wrap them.
+        parts = ["That code failed with this error:\n" + wrap_untrusted(trim_error(error))]
     # Column-name mistakes are the most common failure: remind the model of the real names.
     if any(marker in error for marker in ("KeyError", "not in index", "has no attribute")):
         parts.append("Available columns in `df`: " + ", ".join(column_names) + ".")
@@ -190,7 +201,8 @@ def soft_feedback(hint: str) -> str:
 # SUMMARY
 # ---------------------------------------------------------------------------
 
-SUMMARY_SYSTEM = """\
+SUMMARY_SYSTEM = (
+    """\
 You explain data analysis results to a non-technical user.
 
 Answer the user's question using ONLY the step results provided.
@@ -200,7 +212,11 @@ Answer the user's question using ONLY the step results provided.
 values. If a table was cut off, describe only the rows shown.
 - If a step failed, say briefly what could not be determined.
 - Do not mention code, variable names (like r1) or the internal steps.
-- Use Markdown. Stay under 200 words."""
+- Use Markdown. Do not include images or HTML. Stay under 200 words.
+
+"""
+    + UNTRUSTED_DATA_RULE
+)
 
 
 def build_summary_prompt(question: str, step_blocks: list[str]) -> str:
