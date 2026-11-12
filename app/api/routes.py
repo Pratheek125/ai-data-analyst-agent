@@ -9,6 +9,9 @@ service, and translate domain exceptions into HTTP status codes.
     GET    /conversations/{id}     questions and answers so far
     DELETE /conversations/{id}     forget a conversation and its saved results
 
+Expensive endpoints (/ask, /ask/single, POST /datasets) are rate-limited per
+client (app/security/rate_limit.py) and answer 429 with Retry-After when exceeded.
+
 Handlers are plain `def` (not `async def`) because the work they do (DuckDB,
 subprocess, LLM SDK calls) is blocking. FastAPI runs sync handlers in a
 threadpool, so they don't block the server's event loop.
@@ -18,7 +21,7 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from fastapi import APIRouter, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
 
 from app.agent.memory import ConversationNotFoundError
 from app.api.deps import (
@@ -40,6 +43,7 @@ from app.models import (
     ConversationView,
     DatasetInfo,
 )
+from app.security.rate_limit import rate_limited
 
 router = APIRouter()
 
@@ -55,7 +59,11 @@ def health(analyst: AnalystDep) -> dict[str, str]:
     }
 
 
-@router.post("/datasets", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/datasets",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limited("upload"))],
+)
 def upload_dataset(
     file: UploadFile,
     store: StoreDep,
@@ -90,7 +98,7 @@ def get_dataset(dataset_id: str, store: StoreDep) -> DatasetInfo:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Dataset not found.") from exc
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[Depends(rate_limited("ask"))])
 def ask(request: AgentAskRequest, agent: AgentDep) -> AgentResponse:
     try:
         return agent.ask(request.dataset_id, request.question, request.conversation_id)
@@ -105,7 +113,7 @@ def ask(request: AgentAskRequest, agent: AgentDep) -> AgentResponse:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
 
 
-@router.post("/ask/single")
+@router.post("/ask/single", dependencies=[Depends(rate_limited("ask"))])
 def ask_single(request: AskRequest, analyst: AnalystDep) -> AskResponse:
     try:
         return analyst.ask(request.dataset_id, request.question)

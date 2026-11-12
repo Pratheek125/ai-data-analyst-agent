@@ -27,6 +27,7 @@ from app.config import Settings, get_settings
 from app.data.store import DatasetStore
 from app.executor.sandbox import create_executor
 from app.llm import LLMClient, create_llm_client
+from app.security.rate_limit import RateLimiter
 from app.services.analyst import AnalystService
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,10 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
     conversations = ConversationStore()
     artifacts = ArtifactStore(settings.upload_dir)
     app.state.settings = settings
+    app.state.rate_limiters = {
+        "ask": RateLimiter(settings.rate_limit_ask_per_minute, window_seconds=60),
+        "upload": RateLimiter(settings.rate_limit_uploads_per_hour, window_seconds=3600),
+    }
     app.state.store = store
     app.state.conversations = conversations
     app.state.artifacts = artifacts

@@ -69,6 +69,13 @@ class Settings(BaseSettings):
     # Saved intermediate results (r1, r2, ...) kept per conversation.
     agent_max_artifacts: int = Field(default=8, ge=1)
 
+    # --- Rate limiting (Phase 3) -------------------------------------------
+    rate_limit_enabled: bool = True
+    rate_limit_ask_per_minute: int = Field(default=10, ge=1)  # /ask and /ask/single
+    rate_limit_uploads_per_hour: int = Field(default=20, ge=1)
+    # Only behind a reverse proxy you control: use X-Forwarded-For as the client IP.
+    trust_proxy_headers: bool = False
+
     # --- Uploads -----------------------------------------------------------
     upload_dir: Path = PROJECT_ROOT / "uploads"
     max_upload_mb: int = Field(default=50, gt=0)
