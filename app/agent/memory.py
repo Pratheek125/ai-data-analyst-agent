@@ -94,6 +94,14 @@ class ConversationStore:
         with self._lock:
             self._conversations[conversation.id] = conversation.model_copy(deep=True)
 
+    def delete_for_dataset(self, dataset_id: str) -> int:
+        """Forget every conversation about a dataset (when the dataset is deleted)."""
+        with self._lock:
+            ids = [cid for cid, c in self._conversations.items() if c.dataset_id == dataset_id]
+            for cid in ids:
+                del self._conversations[cid]
+        return len(ids)
+
     def delete(self, conversation_id: str) -> Conversation:
         with self._lock:
             conversation = self._conversations.pop(conversation_id, None)

@@ -4,6 +4,7 @@ service, and translate domain exceptions into HTTP status codes.
     GET    /health                 liveness + which LLM is configured
     POST   /datasets               upload a CSV → DatasetInfo
     GET    /datasets/{id}          fetch a dataset's metadata
+    DELETE /datasets/{id}          delete an upload + its results and conversations
     POST   /ask                    agent: plan, code, retry, summarise → AgentResponse
     POST   /ask/single             Phase 1 single-shot baseline → AskResponse
     GET    /conversations/{id}     questions and answers so far
@@ -49,13 +50,14 @@ router = APIRouter()
 
 
 @router.get("/health")
-def health(analyst: AnalystDep) -> dict[str, str]:
+def health(analyst: AnalystDep, settings: SettingsDep) -> dict[str, str | float]:
     return {
         "status": "ok",
         "llm_provider": analyst.llm.provider,
         "llm_model": analyst.llm.model,
         # "docker" = isolated; "subprocess" = NOT isolated from network/files.
         "sandbox": analyst.executor.backend,
+        "upload_ttl_hours": settings.upload_ttl_hours,
     }
 
 
@@ -96,6 +98,17 @@ def get_dataset(dataset_id: str, store: StoreDep) -> DatasetInfo:
         return store.get(dataset_id)
     except DatasetNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Dataset not found.") from exc
+
+
+@router.delete("/datasets/{dataset_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_dataset(dataset_id: str, store: StoreDep, conversations: ConversationsDep) -> Response:
+    """Delete an upload now, with its saved results and conversations."""
+    try:
+        store.delete(dataset_id)
+    except DatasetNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Dataset not found.") from exc
+    conversations.delete_for_dataset(dataset_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/ask", dependencies=[Depends(rate_limited("ask"))])

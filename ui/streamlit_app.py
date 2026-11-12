@@ -69,6 +69,22 @@ def ask_question(dataset_id: str, question: str, conversation_id: str | None) ->
     return resp.json()
 
 
+def delete_dataset(dataset_id: str) -> bool:
+    try:
+        resp = requests.delete(f"{BACKEND_URL}/datasets/{dataset_id}", timeout=30)
+    except requests.RequestException:
+        return False
+    return resp.status_code in (204, 404)  # 404: already gone (e.g. expired)
+
+
+@st.cache_data(ttl=300)
+def server_info() -> dict[str, Any]:
+    try:
+        return requests.get(f"{BACKEND_URL}/health", timeout=5).json()
+    except (requests.RequestException, ValueError):
+        return {}
+
+
 def forget_conversation(conversation_id: str | None) -> None:
     if conversation_id:
         try:
@@ -204,6 +220,9 @@ def render_answer(answer: dict[str, Any], key: str) -> None:
 
 st.session_state.setdefault("dataset", None)  # DatasetInfo JSON of the active dataset
 st.session_state.setdefault("upload_key", None)  # identifies the file already uploaded
+# Changing the uploader widget's key empties it. Needed after "Delete my data",
+# otherwise the still-selected file would be uploaded again on the next rerun.
+st.session_state.setdefault("uploader_nonce", 0)
 st.session_state.setdefault("history", [])  # list of AgentResponse JSON, for display
 # The server remembers the conversation; the UI only keeps its id.
 st.session_state.setdefault("conversation_id", None)
@@ -229,7 +248,9 @@ def set_dataset(key: str, filename: str, content: bytes) -> None:
 
 with st.sidebar:
     st.header("1. Choose data")
-    uploaded = st.file_uploader("Upload a CSV", type=["csv"])
+    uploaded = st.file_uploader(
+        "Upload a CSV", type=["csv"], key=f"uploader-{st.session_state.uploader_nonce}"
+    )
     if uploaded is not None:
         set_dataset(f"upload:{uploaded.name}:{uploaded.size}", uploaded.name, uploaded.getvalue())
 
@@ -244,6 +265,25 @@ with st.sidebar:
     st.divider()
     if st.button("🧹 New conversation", width="stretch", help="Forget earlier questions"):
         reset_conversation()
+    active = st.session_state.dataset
+    if active and st.button(
+        "🗑️ Delete my data", width="stretch", help="Delete this upload from the server now"
+    ):
+        if delete_dataset(active["dataset_id"]):
+            st.session_state.dataset = None
+            st.session_state.upload_key = None
+            st.session_state.uploader_nonce += 1
+            st.session_state.conversation_id = None
+            st.session_state.history = []
+            st.rerun()
+        else:
+            st.error("Could not delete the data. Is the API running?")
+    info = server_info()
+    ttl = info.get("upload_ttl_hours")
+    if ttl:
+        st.caption(f"Uploads are deleted automatically {ttl:g} h after upload.")
+    if info.get("sandbox") == "subprocess":
+        st.caption("⚠️ Code runs without the Docker sandbox (not isolated).")
     st.caption(f"API: {BACKEND_URL}")
 
 st.title("📊 AI Data Analyst")

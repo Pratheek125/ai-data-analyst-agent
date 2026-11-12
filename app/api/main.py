@@ -16,6 +16,8 @@ module, e.g. in tests, has no side effects.)
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
@@ -24,6 +26,7 @@ from app.agent.loop import AgentConfig, AgentService
 from app.agent.memory import ConversationStore
 from app.api.routes import router
 from app.config import Settings, get_settings
+from app.data.cleanup import CleanupWorker, purge_expired
 from app.data.store import DatasetStore
 from app.executor.sandbox import create_executor
 from app.llm import LLMClient, create_llm_client
@@ -39,7 +42,21 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
     # rather than on the first user request.
     llm = llm or create_llm_client(settings)
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        """Runs at server start/stop: the upload-expiry background worker."""
+        worker = CleanupWorker(
+            lambda: purge_expired(
+                app.state.store, app.state.conversations, settings.upload_ttl_hours
+            ),
+            interval_seconds=settings.cleanup_interval_minutes * 60,
+        )
+        worker.start()  # its first run happens immediately
+        yield
+        worker.stop()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="AI Data Analyst Agent",
         version="0.3.0",
         description=(

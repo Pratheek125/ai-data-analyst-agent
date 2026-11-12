@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     # --- Uploads -----------------------------------------------------------
     upload_dir: Path = PROJECT_ROOT / "uploads"
     max_upload_mb: int = Field(default=50, gt=0)
+    # Data retention (Phase 3): uploads, their saved results and conversations are
+    # deleted this many hours after upload. 0 = keep forever.
+    upload_ttl_hours: float = Field(default=24, ge=0)
+    cleanup_interval_minutes: float = Field(default=10, gt=0)
 
     @field_validator("upload_dir")
     @classmethod

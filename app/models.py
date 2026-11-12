@@ -6,6 +6,7 @@ and FastAPI generates accurate OpenAPI docs (http://localhost:8000/docs) from th
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
@@ -41,6 +42,8 @@ class DatasetInfo(BaseModel):
     preview: list[dict[str, Any]]
     # Security warnings found at upload, e.g. text that looks like prompt injection.
     warnings: list[str] = Field(default_factory=list)
+    # When it was uploaded (UTC); uploads are deleted UPLOAD_TTL_HOURS after this.
+    created_at: datetime | None = None
 
 
 # ---------------------------------------------------------------------------

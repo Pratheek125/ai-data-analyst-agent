@@ -10,6 +10,10 @@ Upload flow:
 On-disk layout:
     uploads/<dataset_id>/data.parquet
     uploads/<dataset_id>/meta.json
+    uploads/<dataset_id>/conversations/...   (saved results, see app/agent/artifacts.py)
+
+Everything about a dataset lives under its folder, so deleting the folder
+deletes the upload AND everything derived from it (Phase 3 expiry).
 
 Why convert to Parquet instead of keeping the CSV? The sandbox must reload the
 data on every question. Parquet keeps the column types DuckDB inferred (dates
@@ -27,6 +31,7 @@ import re
 import shutil
 import tempfile
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -80,8 +85,30 @@ class DatasetStore:
             shutil.rmtree(dataset_dir, ignore_errors=True)
             raise
 
+        info.created_at = datetime.now(UTC)
         (dataset_dir / "meta.json").write_text(info.model_dump_json(indent=2))
         return info
+
+    def delete(self, dataset_id: str) -> None:
+        """Delete a dataset and everything derived from it (saved results too)."""
+        directory = self._dataset_dir(dataset_id)
+        if not directory.exists():
+            raise DatasetNotFoundError(dataset_id)
+        shutil.rmtree(directory)
+
+    def list_ids(self) -> list[str]:
+        return [p.name for p in self.base_dir.iterdir() if _DATASET_ID_RE.fullmatch(p.name)]
+
+    def created_at(self, dataset_id: str) -> datetime:
+        """Upload time; falls back to the folder's modification time for older uploads."""
+        directory = self._dataset_dir(dataset_id)
+        try:
+            info = self.get(dataset_id)
+            if info.created_at is not None:
+                return info.created_at
+        except (DatasetNotFoundError, ValueError):
+            pass  # half-written or unreadable: judge by the folder's age
+        return datetime.fromtimestamp(directory.stat().st_mtime, tz=UTC)
 
     def _ingest(
         self, dataset_id: str, filename: str, csv_path: Path, dataset_dir: Path
