@@ -28,6 +28,7 @@ def test_normalize() -> None:
     assert normalize(" West ") == "west"
     assert normalize("1,234.5") == 1234.5
     assert normalize("2024-03-01T00:00:00.000") == "2024-03-01"
+    assert normalize("2024-03-01 00:00:00") == "2024-03-01"
     assert normalize(True) == 1.0
 
 

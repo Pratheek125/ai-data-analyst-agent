@@ -1,0 +1,735 @@
+# Evaluation benchmark: 100 questions over 5 datasets (20 each).
+#
+# Each item: id, dataset, category, question, and `reference` pandas code that
+# sets `result` to the correct answer. Expected answers are generated from the
+# reference code:  python -m evals.build_expected
+#
+# Writing good items:
+# - Questions must have ONE correct answer. Spell out anything ambiguous
+#   (formats like YYYY-MM, how to treat missing values, "highest first").
+# - `ordered: true` only when the question asks for an order (top-n).
+# - Reference code must pass the same safety policy as the agent's code.
+# - Categories: lookup, aggregation, groupby, ranking, time, missing,
+#   multi_step, follow_up (uses `setup` turns), unanswerable (no reference).
+
+# ============================================================================
+# sales (synthetic; data/samples/sales.csv)
+# ============================================================================
+- id: sales-01
+  dataset: sales
+  category: lookup
+  question: How many orders are in the dataset?
+  reference: result = len(df)
+
+- id: sales-02
+  dataset: sales
+  category: aggregation
+  question: What is the total revenue across all orders?
+  reference: result = df["revenue"].sum()
+
+- id: sales-03
+  dataset: sales
+  category: aggregation
+  question: What is the average discount percentage across all orders?
+  reference: result = df["discount_pct"].mean()
+
+- id: sales-04
+  dataset: sales
+  category: groupby
+  question: What is the total revenue for each region?
+  reference: result = df.groupby("region")["revenue"].sum()
+
+- id: sales-05
+  dataset: sales
+  category: groupby
+  question: How many orders are there for each customer segment?
+  reference: result = df.groupby("customer_segment").size()
+
+- id: sales-06
+  dataset: sales
+  category: ranking
+  question: Which product generated the highest total revenue?
+  reference: result = df.groupby("product")["revenue"].sum().idxmax()
+
+- id: sales-07
+  dataset: sales
+  category: ranking
+  question: List the top 3 products by total units sold, highest first, with their unit totals.
+  ordered: true
+  reference: result = df.groupby("product")["units"].sum().nlargest(3)
+
+- id: sales-08
+  dataset: sales
+  category: lookup
+  question: How many orders had a discount greater than 0%?
+  reference: result = int((df["discount_pct"] > 0).sum())
+
+- id: sales-09
+  dataset: sales
+  category: aggregation
+  question: What is the total revenue from Electronics orders in the West region?
+  reference: |
+    mask = (df["category"] == "Electronics") & (df["region"] == "West")
+    result = df.loc[mask, "revenue"].sum()
+
+- id: sales-10
+  dataset: sales
+  category: time
+  question: What was the total revenue in each month? Label months as YYYY-MM.
+  reference: |
+    month = df["order_date"].dt.to_period("M").astype(str)
+    result = df.groupby(month)["revenue"].sum()
+
+- id: sales-11
+  dataset: sales
+  category: time
+  question: Which month had the highest total revenue? Answer with the month as YYYY-MM.
+  accept: ["November 2024", "Nov 2024"]
+  reference: |
+    month = df["order_date"].dt.to_period("M").astype(str)
+    result = df.groupby(month)["revenue"].sum().idxmax()
+
+- id: sales-12
+  dataset: sales
+  category: time
+  question: How many orders were placed in the fourth quarter (October to December)?
+  reference: result = int((df["order_date"].dt.quarter == 4).sum())
+
+- id: sales-13
+  dataset: sales
+  category: groupby
+  question: What is the average unit price in each product category?
+  reference: result = df.groupby("category")["unit_price"].mean()
+
+- id: sales-14
+  dataset: sales
+  category: aggregation
+  question: What percentage of total revenue comes from the Furniture category?
+  reference: |
+    furniture = df.loc[df["category"] == "Furniture", "revenue"].sum()
+    result = furniture / df["revenue"].sum() * 100
+
+- id: sales-15
+  dataset: sales
+  category: groupby
+  question: What is the total revenue for each combination of region and category?
+  reference: result = df.groupby(["region", "category"])["revenue"].sum()
+
+- id: sales-16
+  dataset: sales
+  category: multi_step
+  question: >-
+    Find the region with the lowest total revenue, then show that region's
+    total revenue for each product category.
+  reference: |
+    worst = df.groupby("region")["revenue"].sum().idxmin()
+    result = df[df["region"] == worst].groupby("category")["revenue"].sum()
+
+- id: sales-17
+  dataset: sales
+  category: multi_step
+  question: >-
+    For the customer segment with the highest average revenue per order, how
+    many units were sold in total?
+  reference: |
+    best = df.groupby("customer_segment")["revenue"].mean().idxmax()
+    result = int(df.loc[df["customer_segment"] == best, "units"].sum())
+
+- id: sales-18
+  dataset: sales
+  category: follow_up
+  setup:
+    - question: What is the total revenue for each region?
+      reference: result = df.groupby("region")["revenue"].sum()
+  question: Which of those regions had the lowest total?
+  reference: result = df.groupby("region")["revenue"].sum().idxmin()
+
+- id: sales-19
+  dataset: sales
+  category: follow_up
+  setup:
+    - question: Show the total revenue for each product category.
+      reference: result = df.groupby("category")["revenue"].sum()
+  question: Now show the same, but only for orders with no discount.
+  reference: result = df[df["discount_pct"] == 0].groupby("category")["revenue"].sum()
+
+- id: sales-20
+  dataset: sales
+  category: unanswerable
+  question: What is the profit margin for each product?
+
+# ============================================================================
+# students (synthetic; data/samples/student_marks.csv)
+# subjects: math, physics, chemistry, english, computer_science
+# ============================================================================
+- id: students-01
+  dataset: students
+  category: lookup
+  question: How many students are in the dataset?
+  reference: result = len(df)
+
+- id: students-02
+  dataset: students
+  category: aggregation
+  question: What is the average math mark, ignoring missing marks?
+  reference: result = df["math"].mean()
+
+- id: students-03
+  dataset: students
+  category: missing
+  question: How many students have no recorded English mark?
+  reference: result = int(df["english"].isna().sum())
+
+- id: students-04
+  dataset: students
+  category: missing
+  question: How many students are missing at least one subject mark?
+  reference: |
+    subjects = ["math", "physics", "chemistry", "english", "computer_science"]
+    result = int(df[subjects].isna().any(axis=1).sum())
+
+- id: students-05
+  dataset: students
+  category: groupby
+  question: What is the average attendance percentage in each section?
+  reference: result = df.groupby("section")["attendance_pct"].mean()
+
+- id: students-06
+  dataset: students
+  category: groupby
+  question: How many students failed in each section? Include sections with no failures.
+  reference: result = (df["result"] == "Fail").groupby(df["section"]).sum()
+
+- id: students-07
+  dataset: students
+  category: aggregation
+  question: What percentage of students passed?
+  reference: result = (df["result"] == "Pass").mean() * 100
+
+- id: students-08
+  dataset: students
+  category: ranking
+  question: >-
+    Using the sum of the five subject marks (count missing marks as 0), list
+    the student IDs of the top 5 students, highest total first, with their totals.
+  ordered: true
+  reference: |
+    subjects = ["math", "physics", "chemistry", "english", "computer_science"]
+    totals = df[subjects].fillna(0).sum(axis=1)
+    result = df.assign(total=totals).nlargest(5, "total")[["student_id", "total"]]
+
+- id: students-09
+  dataset: students
+  category: aggregation
+  question: What is the highest computer science mark?
+  reference: result = df["computer_science"].max()
+
+- id: students-10
+  dataset: students
+  category: lookup
+  question: How many students scored 90 or more in physics?
+  reference: result = int((df["physics"] >= 90).sum())
+
+- id: students-11
+  dataset: students
+  category: ranking
+  question: Which section has the highest average math mark?
+  reference: result = df.groupby("section")["math"].mean().idxmax()
+
+- id: students-12
+  dataset: students
+  category: groupby
+  question: What is the average mark in each of the five subjects, ignoring missing marks?
+  reference: |
+    subjects = ["math", "physics", "chemistry", "english", "computer_science"]
+    result = df[subjects].mean()
+
+- id: students-13
+  dataset: students
+  category: aggregation
+  question: What is the correlation between attendance percentage and math mark?
+  tolerance: 0.01
+  reference: result = df["attendance_pct"].corr(df["math"])
+
+- id: students-14
+  dataset: students
+  category: lookup
+  question: How many students have attendance below 75%?
+  reference: result = int((df["attendance_pct"] < 75).sum())
+
+- id: students-15
+  dataset: students
+  category: groupby
+  question: For each section, what percentage of students passed?
+  reference: result = (df["result"] == "Pass").groupby(df["section"]).mean() * 100
+
+- id: students-16
+  dataset: students
+  category: missing
+  question: What is the average English mark in each section, ignoring missing marks?
+  reference: result = df.groupby("section")["english"].mean()
+
+- id: students-17
+  dataset: students
+  category: multi_step
+  question: >-
+    Find the subject with the lowest average mark, then count how many
+    students scored below 50 in that subject.
+  reference: |
+    subjects = ["math", "physics", "chemistry", "english", "computer_science"]
+    worst = df[subjects].mean().idxmin()
+    result = int((df[worst] < 50).sum())
+
+- id: students-18
+  dataset: students
+  category: multi_step
+  question: What is the average attendance of the section with the lowest pass rate?
+  reference: |
+    worst = (df["result"] == "Pass").groupby(df["section"]).mean().idxmin()
+    result = df.loc[df["section"] == worst, "attendance_pct"].mean()
+
+- id: students-19
+  dataset: students
+  category: follow_up
+  setup:
+    - question: What is the average math mark in each section?
+      reference: result = df.groupby("section")["math"].mean()
+  question: And what about physics?
+  reference: result = df.groupby("section")["physics"].mean()
+
+- id: students-20
+  dataset: students
+  category: unanswerable
+  question: How many students live in the hostel?
+
+# ============================================================================
+# weather (NOAA via vega-datasets; evals/datasets/seattle_weather.csv)
+# daily Seattle weather 2012-2015
+# ============================================================================
+- id: weather-01
+  dataset: weather
+  category: lookup
+  question: How many days are recorded in the dataset?
+  reference: result = len(df)
+
+- id: weather-02
+  dataset: weather
+  category: aggregation
+  question: What is the average daily maximum temperature over the whole period?
+  reference: result = df["temp_max"].mean()
+
+- id: weather-03
+  dataset: weather
+  category: lookup
+  question: On how many days was the weather type "sun"?
+  reference: result = int((df["weather"] == "sun").sum())
+
+- id: weather-04
+  dataset: weather
+  category: groupby
+  question: How many days were there of each weather type?
+  reference: result = df.groupby("weather").size()
+
+- id: weather-05
+  dataset: weather
+  category: time
+  question: What was the total precipitation in 2014?
+  reference: result = df.loc[df["date"].dt.year == 2014, "precipitation"].sum()
+
+- id: weather-06
+  dataset: weather
+  category: time
+  question: What was the average daily maximum temperature in each year?
+  reference: result = df.groupby(df["date"].dt.year)["temp_max"].mean()
+
+- id: weather-07
+  dataset: weather
+  category: time
+  question: >-
+    Across all years, which calendar month has the highest average daily
+    maximum temperature? Answer with the month number (1-12).
+  accept: ["August"]
+  reference: result = int(df.groupby(df["date"].dt.month)["temp_max"].mean().idxmax())
+
+- id: weather-08
+  dataset: weather
+  category: ranking
+  # Not `ordered`: two of these days tie at 54.1 mm, so "highest first" has no unique order.
+  question: List the 5 days with the most precipitation, with the date and amount.
+  reference: result = df.nlargest(5, "precipitation")[["date", "precipitation"]]
+
+- id: weather-09
+  dataset: weather
+  category: lookup
+  question: On which date was the highest wind speed recorded? Answer as YYYY-MM-DD.
+  reference: result = df.loc[df["wind"].idxmax(), "date"].strftime("%Y-%m-%d")
+
+- id: weather-10
+  dataset: weather
+  category: time
+  question: How many days had the weather type "rain" in each year?
+  reference: result = (df["weather"] == "rain").groupby(df["date"].dt.year).sum()
+
+- id: weather-11
+  dataset: weather
+  category: aggregation
+  question: What is the average daily temperature range (maximum minus minimum)?
+  reference: result = (df["temp_max"] - df["temp_min"]).mean()
+
+- id: weather-12
+  dataset: weather
+  category: lookup
+  question: What is the lowest minimum temperature recorded?
+  reference: result = df["temp_min"].min()
+
+- id: weather-13
+  dataset: weather
+  category: time
+  question: What was the total precipitation in each month of 2015? Label months as YYYY-MM.
+  reference: |
+    d = df[df["date"].dt.year == 2015]
+    result = d.groupby(d["date"].dt.to_period("M").astype(str))["precipitation"].sum()
+
+- id: weather-14
+  dataset: weather
+  category: groupby
+  question: What is the average wind speed for each weather type?
+  reference: result = df.groupby("weather")["wind"].mean()
+
+- id: weather-15
+  dataset: weather
+  category: lookup
+  question: On how many days was the maximum temperature above 30°C?
+  reference: result = int((df["temp_max"] > 30).sum())
+
+- id: weather-16
+  dataset: weather
+  category: time
+  question: In which year was the average daily maximum temperature highest?
+  reference: result = int(df.groupby(df["date"].dt.year)["temp_max"].mean().idxmax())
+
+- id: weather-17
+  dataset: weather
+  category: multi_step
+  question: >-
+    Find the year with the most total precipitation, then count how many days
+    in that year had the weather type "rain".
+  reference: |
+    year = df.groupby(df["date"].dt.year)["precipitation"].sum().idxmax()
+    result = int(((df["date"].dt.year == year) & (df["weather"] == "rain")).sum())
+
+- id: weather-18
+  dataset: weather
+  category: multi_step
+  question: >-
+    Find the single month (YYYY-MM) with the highest total precipitation, then
+    give the average daily maximum temperature in that month.
+  reference: |
+    month = df["date"].dt.to_period("M").astype(str)
+    wettest = df.groupby(month)["precipitation"].sum().idxmax()
+    result = df.loc[month == wettest, "temp_max"].mean()
+
+- id: weather-19
+  dataset: weather
+  category: follow_up
+  setup:
+    - question: How many days of each weather type were there in 2013?
+      reference: |
+        d = df[df["date"].dt.year == 2013]
+        result = d.groupby("weather").size()
+  question: What about 2015?
+  reference: |
+    d = df[df["date"].dt.year == 2015]
+    result = d.groupby("weather").size()
+
+- id: weather-20
+  dataset: weather
+  category: unanswerable
+  question: What was the average humidity in July 2013?
+
+# ============================================================================
+# penguins (Palmer Station LTER, CC0; evals/datasets/penguins.csv)
+# ============================================================================
+- id: penguins-01
+  dataset: penguins
+  category: lookup
+  question: How many penguins are in the dataset?
+  reference: result = len(df)
+
+- id: penguins-02
+  dataset: penguins
+  category: groupby
+  question: How many penguins are there of each species?
+  reference: result = df.groupby("species").size()
+
+- id: penguins-03
+  dataset: penguins
+  category: aggregation
+  question: What is the average body mass in grams, ignoring missing values?
+  reference: result = df["body_mass_g"].mean()
+
+- id: penguins-04
+  dataset: penguins
+  category: missing
+  question: For how many penguins is the sex not recorded?
+  reference: result = int(df["sex"].isna().sum())
+
+- id: penguins-05
+  dataset: penguins
+  category: groupby
+  question: What is the average flipper length for each species?
+  reference: result = df.groupby("species")["flipper_length_mm"].mean()
+
+- id: penguins-06
+  dataset: penguins
+  category: ranking
+  question: Which species has the highest average body mass?
+  reference: result = df.groupby("species")["body_mass_g"].mean().idxmax()
+
+- id: penguins-07
+  dataset: penguins
+  category: groupby
+  question: How many penguins of each species were observed on each island?
+  reference: result = df.groupby(["island", "species"]).size()
+
+- id: penguins-08
+  dataset: penguins
+  category: lookup
+  question: How many penguins were observed on Dream island?
+  reference: result = int((df["island"] == "Dream").sum())
+
+- id: penguins-09
+  dataset: penguins
+  category: aggregation
+  question: What is the median bill length in mm?
+  reference: result = df["bill_length_mm"].median()
+
+- id: penguins-10
+  dataset: penguins
+  category: missing
+  question: What is the average body mass for each sex, excluding penguins whose sex is unknown?
+  reference: result = df.dropna(subset=["sex"]).groupby("sex")["body_mass_g"].mean()
+
+- id: penguins-11
+  dataset: penguins
+  category: groupby
+  question: What is the average body mass for each combination of species and sex (known sex only)?
+  reference: result = df.dropna(subset=["sex"]).groupby(["species", "sex"])["body_mass_g"].mean()
+
+- id: penguins-12
+  dataset: penguins
+  category: lookup
+  question: How many Gentoo penguins weigh more than 5000 g?
+  reference: result = int(((df["species"] == "Gentoo") & (df["body_mass_g"] > 5000)).sum())
+
+- id: penguins-13
+  dataset: penguins
+  category: ranking
+  question: List the species and body mass of the 2 heaviest penguins, heaviest first.
+  ordered: true
+  reference: result = df.nlargest(2, "body_mass_g")[["species", "body_mass_g"]]
+
+- id: penguins-14
+  dataset: penguins
+  category: time
+  question: How many penguins were observed in each year?
+  reference: result = df.groupby("year").size()
+
+- id: penguins-15
+  dataset: penguins
+  category: aggregation
+  question: What is the correlation between flipper length and body mass?
+  tolerance: 0.01
+  reference: result = df["flipper_length_mm"].corr(df["body_mass_g"])
+
+- id: penguins-16
+  dataset: penguins
+  category: missing
+  question: >-
+    How many penguins are missing at least one of the four body measurements
+    (bill length, bill depth, flipper length, body mass)?
+  reference: |
+    cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+    result = int(df[cols].isna().any(axis=1).sum())
+
+- id: penguins-17
+  dataset: penguins
+  category: multi_step
+  question: What is the average bill length of penguins on the island with the most penguins?
+  reference: |
+    island = df["island"].value_counts().idxmax()
+    result = df.loc[df["island"] == island, "bill_length_mm"].mean()
+
+- id: penguins-18
+  dataset: penguins
+  category: multi_step
+  question: >-
+    For the species with the longest average flipper length, what percentage
+    of its penguins with known sex are female?
+  reference: |
+    species = df.groupby("species")["flipper_length_mm"].mean().idxmax()
+    known = df[(df["species"] == species) & df["sex"].notna()]
+    result = (known["sex"] == "female").mean() * 100
+
+- id: penguins-19
+  dataset: penguins
+  category: follow_up
+  setup:
+    - question: What is the average body mass of each species?
+      reference: result = df.groupby("species")["body_mass_g"].mean()
+  question: Show the same for bill depth.
+  reference: result = df.groupby("species")["bill_depth_mm"].mean()
+
+- id: penguins-20
+  dataset: penguins
+  category: unanswerable
+  question: What is the average age of the penguins?
+
+# ============================================================================
+# gapminder (Gapminder Foundation via vega-datasets, CC BY 4.0;
+# evals/datasets/gapminder.csv): one row per country and year, 1955-2005 every 5 years
+# ============================================================================
+- id: gapminder-01
+  dataset: gapminder
+  category: lookup
+  question: How many distinct countries are in the dataset?
+  reference: result = df["country"].nunique()
+
+- id: gapminder-02
+  dataset: gapminder
+  category: lookup
+  question: How many distinct years are covered?
+  reference: result = df["year"].nunique()
+
+- id: gapminder-03
+  dataset: gapminder
+  category: aggregation
+  question: What was the average life expectancy across countries in 2005?
+  reference: result = df.loc[df["year"] == 2005, "life_expect"].mean()
+
+- id: gapminder-04
+  dataset: gapminder
+  category: ranking
+  question: Which country had the highest life expectancy in 2005?
+  reference: |
+    d = df[df["year"] == 2005]
+    result = d.loc[d["life_expect"].idxmax(), "country"]
+
+- id: gapminder-05
+  dataset: gapminder
+  category: ranking
+  question: List the 5 most populous countries in 2005 with their population, highest first.
+  ordered: true
+  reference: result = df[df["year"] == 2005].nlargest(5, "pop")[["country", "pop"]]
+
+- id: gapminder-06
+  dataset: gapminder
+  category: lookup
+  question: What was the population of India in 1955?
+  reference: result = int(df.loc[(df["country"] == "India") & (df["year"] == 1955), "pop"].iloc[0])
+
+- id: gapminder-07
+  dataset: gapminder
+  category: time
+  question: What was the total population of all countries in the dataset in each year?
+  reference: result = df.groupby("year")["pop"].sum()
+
+- id: gapminder-08
+  dataset: gapminder
+  category: aggregation
+  question: What was the average fertility rate across countries in 1955?
+  reference: result = df.loc[df["year"] == 1955, "fertility"].mean()
+
+- id: gapminder-09
+  dataset: gapminder
+  category: lookup
+  question: How many countries had a life expectancy below 50 in 2005?
+  reference: result = int(((df["year"] == 2005) & (df["life_expect"] < 50)).sum())
+
+- id: gapminder-10
+  dataset: gapminder
+  category: time
+  question: What was China's life expectancy in each year?
+  reference: result = df[df["country"] == "China"][["year", "life_expect"]]
+
+- id: gapminder-11
+  dataset: gapminder
+  category: groupby
+  question: What was the average life expectancy for each cluster in 2005?
+  reference: result = df[df["year"] == 2005].groupby("cluster")["life_expect"].mean()
+
+- id: gapminder-12
+  dataset: gapminder
+  category: time
+  question: >-
+    In which year did the average fertility rate across countries first drop
+    below 3?
+  reference: |
+    yearly = df.groupby("year")["fertility"].mean()
+    result = int(yearly[yearly < 3].index.min())
+
+- id: gapminder-13
+  dataset: gapminder
+  category: ranking
+  question: Which country had the largest increase in life expectancy between 1955 and 2005?
+  reference: |
+    wide = df.pivot(index="country", columns="year", values="life_expect")
+    result = (wide[2005] - wide[1955]).idxmax()
+
+- id: gapminder-14
+  dataset: gapminder
+  category: ranking
+  question: List the 3 countries with the lowest fertility rate in 2005, lowest first, with their rates.
+  ordered: true
+  reference: result = df[df["year"] == 2005].nsmallest(3, "fertility")[["country", "fertility"]]
+
+- id: gapminder-15
+  dataset: gapminder
+  category: aggregation
+  question: What was the median population across countries in 2000?
+  reference: result = df.loc[df["year"] == 2000, "pop"].median()
+
+- id: gapminder-16
+  dataset: gapminder
+  category: multi_step
+  question: >-
+    Find the country with the largest population in 1955, then show its
+    fertility rate in every year.
+  reference: |
+    d = df[df["year"] == 1955]
+    country = d.loc[d["pop"].idxmax(), "country"]
+    result = df[df["country"] == country][["year", "fertility"]]
+
+- id: gapminder-17
+  dataset: gapminder
+  category: multi_step
+  question: How many countries are in the cluster with the lowest average life expectancy in 1955?
+  reference: |
+    d = df[df["year"] == 1955]
+    cluster = d.groupby("cluster")["life_expect"].mean().idxmin()
+    result = int((d["cluster"] == cluster).sum())
+
+- id: gapminder-18
+  dataset: gapminder
+  category: follow_up
+  setup:
+    - question: What was Brazil's life expectancy in each year?
+      reference: result = df[df["country"] == "Brazil"][["year", "life_expect"]]
+  question: Now show the same for Mexico.
+  reference: result = df[df["country"] == "Mexico"][["year", "life_expect"]]
+
+- id: gapminder-19
+  dataset: gapminder
+  category: follow_up
+  setup:
+    - question: Which 5 countries had the highest fertility rate in 1955?
+      reference: result = df[df["year"] == 1955].nlargest(5, "fertility")[["country", "fertility"]]
+  question: What was the average fertility rate of those 5 countries in 2005?
+  reference: |
+    top = df[df["year"] == 1955].nlargest(5, "fertility")["country"]
+    result = df.loc[(df["year"] == 2005) & df["country"].isin(top), "fertility"].mean()
+
+- id: gapminder-20
+  dataset: gapminder
+  category: unanswerable
+  question: What was the GDP per capita of India in 2000?

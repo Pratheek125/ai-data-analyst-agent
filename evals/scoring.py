@@ -35,7 +35,8 @@ from app.models import ResultPayload, ScalarResult, TableResult, TextResult
 from evals.schema import BenchmarkItem, Expected
 
 ABS_TOLERANCE = 1e-9
-_ISO_MIDNIGHT = re.compile(r"^(\d{4}-\d{2}-\d{2})T00:00:00(\.0+)?(Z|\+00:00)?$")
+# "2024-03-01T00:00:00.000" (JSON) and "2024-03-01 00:00:00" (str(Timestamp)) → "2024-03-01"
+_ISO_MIDNIGHT = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ]00:00:00(\.0+)?(Z|\+00:00)?$")
 
 
 @dataclass(frozen=True)

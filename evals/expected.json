@@ -1,0 +1,1664 @@
+{
+ "sales-01": {
+  "kind": "scalar",
+  "value": 600,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "00691564daa5b9fd"
+ },
+ "sales-02": {
+  "kind": "scalar",
+  "value": 430791.58999999997,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "36bf87533404d0d9"
+ },
+ "sales-03": {
+  "kind": "scalar",
+  "value": 5.541666666666667,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "07314aaffe5efc7b"
+ },
+ "sales-04": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "region",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "East",
+    119612.75
+   ],
+   [
+    "North",
+    120638.4
+   ],
+   [
+    "South",
+    87774.13
+   ],
+   [
+    "West",
+    102766.31
+   ]
+  ],
+  "fingerprint": "320b43929e4d6a56"
+ },
+ "sales-05": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "customer_segment",
+   "value"
+  ],
+  "rows": [
+   [
+    "Consumer",
+    287
+   ],
+   [
+    "Corporate",
+    187
+   ],
+   [
+    "Small Business",
+    126
+   ]
+  ],
+  "fingerprint": "8559ec15c8fc5b58"
+ },
+ "sales-06": {
+  "kind": "text",
+  "value": "Laptop",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "f4c53cdf8b1f8227"
+ },
+ "sales-07": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "product",
+   "units"
+  ],
+  "rows": [
+   [
+    "Notebook Pack",
+    1493
+   ],
+   [
+    "Printer Paper",
+    1169
+   ],
+   [
+    "Pen Set",
+    1151
+   ]
+  ],
+  "fingerprint": "07878bd476d7dc36"
+ },
+ "sales-08": {
+  "kind": "scalar",
+  "value": 331,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "ea779294043d479e"
+ },
+ "sales-09": {
+  "kind": "scalar",
+  "value": 50946.18000000001,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "eccda07c061ecd15"
+ },
+ "sales-10": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "order_date",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "2024-01",
+    20557.75
+   ],
+   [
+    "2024-02",
+    31149.87
+   ],
+   [
+    "2024-03",
+    44082.63
+   ],
+   [
+    "2024-04",
+    32773.98
+   ],
+   [
+    "2024-05",
+    23150.03
+   ],
+   [
+    "2024-06",
+    27616.15
+   ],
+   [
+    "2024-07",
+    38040.47
+   ],
+   [
+    "2024-08",
+    41636.87
+   ],
+   [
+    "2024-09",
+    43085.71
+   ],
+   [
+    "2024-10",
+    23204.27
+   ],
+   [
+    "2024-11",
+    60824.15
+   ],
+   [
+    "2024-12",
+    44669.71
+   ]
+  ],
+  "fingerprint": "987fe93987fe46dd"
+ },
+ "sales-11": {
+  "kind": "text",
+  "value": "2024-11",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "61b9fde7804bc1a2"
+ },
+ "sales-12": {
+  "kind": "scalar",
+  "value": 139,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "eceb719ef1b79e89"
+ },
+ "sales-13": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "category",
+   "unit_price"
+  ],
+  "rows": [
+   [
+    "Electronics",
+    358.5580693069
+   ],
+   [
+    "Furniture",
+    245.128685446
+   ],
+   [
+    "Stationery",
+    15.0266486486
+   ]
+  ],
+  "fingerprint": "ebdf242120ef1737"
+ },
+ "sales-14": {
+  "kind": "scalar",
+  "value": 38.363636578884936,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "eb324dfa3d16279f"
+ },
+ "sales-15": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "region",
+   "category",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "East",
+    "Electronics",
+    59452.42
+   ],
+   [
+    "East",
+    "Furniture",
+    44525.88
+   ],
+   [
+    "East",
+    "Stationery",
+    15634.45
+   ],
+   [
+    "North",
+    "Electronics",
+    54070.09
+   ],
+   [
+    "North",
+    "Furniture",
+    46867.45
+   ],
+   [
+    "North",
+    "Stationery",
+    19700.86
+   ],
+   [
+    "South",
+    "Electronics",
+    47257.61
+   ],
+   [
+    "South",
+    "Furniture",
+    29702.5
+   ],
+   [
+    "South",
+    "Stationery",
+    10814.02
+   ],
+   [
+    "West",
+    "Electronics",
+    50946.18
+   ],
+   [
+    "West",
+    "Furniture",
+    44171.49
+   ],
+   [
+    "West",
+    "Stationery",
+    7648.64
+   ]
+  ],
+  "fingerprint": "6cbda5424454f420"
+ },
+ "sales-16": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "category",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "Electronics",
+    47257.61
+   ],
+   [
+    "Furniture",
+    29702.5
+   ],
+   [
+    "Stationery",
+    10814.02
+   ]
+  ],
+  "fingerprint": "0953acb40680b3da"
+ },
+ "sales-17": {
+  "kind": "scalar",
+  "value": 1259,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "74b917340f0e8687"
+ },
+ "sales-18": {
+  "kind": "text",
+  "value": "South",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "fa6248f1aaf2759c"
+ },
+ "sales-19": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "category",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "Electronics",
+    98945.64
+   ],
+   [
+    "Furniture",
+    77244.45
+   ],
+   [
+    "Stationery",
+    26784.41
+   ]
+  ],
+  "fingerprint": "5bd12fc87c831f4c"
+ },
+ "sales-20": {
+  "kind": "refusal",
+  "value": null,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "eb881b008ca97f85"
+ },
+ "students-01": {
+  "kind": "scalar",
+  "value": 240,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "8bc4fb8e75237367"
+ },
+ "students-02": {
+  "kind": "scalar",
+  "value": 69.64377682403433,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "56e4555eae68d226"
+ },
+ "students-03": {
+  "kind": "scalar",
+  "value": 9,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "e94d369790714ca3"
+ },
+ "students-04": {
+  "kind": "scalar",
+  "value": 27,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "89c79ba1b7b225d7"
+ },
+ "students-05": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "section",
+   "attendance_pct"
+  ],
+  "rows": [
+   [
+    "A",
+    82.1
+   ],
+   [
+    "B",
+    84.035
+   ],
+   [
+    "C",
+    87.4866666667
+   ],
+   [
+    "D",
+    84.655
+   ]
+  ],
+  "fingerprint": "225ed77173ece4f6"
+ },
+ "students-06": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "section",
+   "result"
+  ],
+  "rows": [
+   [
+    "A",
+    7
+   ],
+   [
+    "B",
+    2
+   ],
+   [
+    "C",
+    0
+   ],
+   [
+    "D",
+    5
+   ]
+  ],
+  "fingerprint": "d903fb6dd353960d"
+ },
+ "students-07": {
+  "kind": "scalar",
+  "value": 94.16666666666667,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "a5b5ac55324cf16e"
+ },
+ "students-08": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "student_id",
+   "total"
+  ],
+  "rows": [
+   [
+    "S2021199",
+    500.0
+   ],
+   [
+    "S2021186",
+    496.0
+   ],
+   [
+    "S2021088",
+    486.0
+   ],
+   [
+    "S2021130",
+    463.0
+   ],
+   [
+    "S2021238",
+    459.0
+   ]
+  ],
+  "fingerprint": "e731cbc991764e52"
+ },
+ "students-09": {
+  "kind": "scalar",
+  "value": 100.0,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "a472568581ea9813"
+ },
+ "students-10": {
+  "kind": "scalar",
+  "value": 15,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "e3fbf9c0141831ff"
+ },
+ "students-11": {
+  "kind": "text",
+  "value": "B",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "d14f61294ca2954f"
+ },
+ "students-12": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "index",
+   "value"
+  ],
+  "rows": [
+   [
+    "math",
+    69.643776824
+   ],
+   [
+    "physics",
+    68.2627118644
+   ],
+   [
+    "chemistry",
+    67.678111588
+   ],
+   [
+    "english",
+    68.9004329004
+   ],
+   [
+    "computer_science",
+    68.0588235294
+   ]
+  ],
+  "fingerprint": "b14d7c10b1dba0d6"
+ },
+ "students-13": {
+  "kind": "scalar",
+  "value": 0.1480970592387708,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "4db9af7921d1ad05"
+ },
+ "students-14": {
+  "kind": "scalar",
+  "value": 40,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "c935df14ac22ba07"
+ },
+ "students-15": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "section",
+   "result"
+  ],
+  "rows": [
+   [
+    "A",
+    88.3333333333
+   ],
+   [
+    "B",
+    96.6666666667
+   ],
+   [
+    "C",
+    100.0
+   ],
+   [
+    "D",
+    91.6666666667
+   ]
+  ],
+  "fingerprint": "ee267f734ada5c24"
+ },
+ "students-16": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "section",
+   "english"
+  ],
+  "rows": [
+   [
+    "A",
+    67.3157894737
+   ],
+   [
+    "B",
+    65.9298245614
+   ],
+   [
+    "C",
+    73.5166666667
+   ],
+   [
+    "D",
+    68.5964912281
+   ]
+  ],
+  "fingerprint": "f28e89d83480bf50"
+ },
+ "students-17": {
+  "kind": "scalar",
+  "value": 26,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "c11aeb6f12a17017"
+ },
+ "students-18": {
+  "kind": "scalar",
+  "value": 82.1,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "c5ee709d2e7cbd78"
+ },
+ "students-19": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "section",
+   "physics"
+  ],
+  "rows": [
+   [
+    "A",
+    67.9310344828
+   ],
+   [
+    "B",
+    66.6166666667
+   ],
+   [
+    "C",
+    71.5254237288
+   ],
+   [
+    "D",
+    67.0
+   ]
+  ],
+  "fingerprint": "495e499595324972"
+ },
+ "students-20": {
+  "kind": "refusal",
+  "value": null,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "2f2920cd1e8bbf53"
+ },
+ "weather-01": {
+  "kind": "scalar",
+  "value": 1461,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "b9d2312457ad6b01"
+ },
+ "weather-02": {
+  "kind": "scalar",
+  "value": 16.43908281998631,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "503ff967f8df058b"
+ },
+ "weather-03": {
+  "kind": "scalar",
+  "value": 640,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "d1f20904f9e0441f"
+ },
+ "weather-04": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "weather",
+   "value"
+  ],
+  "rows": [
+   [
+    "drizzle",
+    53
+   ],
+   [
+    "fog",
+    101
+   ],
+   [
+    "rain",
+    641
+   ],
+   [
+    "snow",
+    26
+   ],
+   [
+    "sun",
+    640
+   ]
+  ],
+  "fingerprint": "931dd736a13d6360"
+ },
+ "weather-05": {
+  "kind": "scalar",
+  "value": 1232.8,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "950c74d5a2918cbb"
+ },
+ "weather-06": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "date",
+   "temp_max"
+  ],
+  "rows": [
+   [
+    2012,
+    15.2767759563
+   ],
+   [
+    2013,
+    16.0589041096
+   ],
+   [
+    2014,
+    16.995890411
+   ],
+   [
+    2015,
+    17.4279452055
+   ]
+  ],
+  "fingerprint": "b4230da166b57bce"
+ },
+ "weather-07": {
+  "kind": "scalar",
+  "value": 8,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "97f97957f6a54573"
+ },
+ "weather-08": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "date",
+   "precipitation"
+  ],
+  "rows": [
+   [
+    "2015-03-15T00:00:00.000",
+    55.9
+   ],
+   [
+    "2012-11-19T00:00:00.000",
+    54.1
+   ],
+   [
+    "2015-12-08T00:00:00.000",
+    54.1
+   ],
+   [
+    "2015-11-14T00:00:00.000",
+    47.2
+   ],
+   [
+    "2014-03-05T00:00:00.000",
+    46.7
+   ]
+  ],
+  "fingerprint": "91baa7b5e71179bf"
+ },
+ "weather-09": {
+  "kind": "text",
+  "value": "2012-12-17",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "60020027595aec3a"
+ },
+ "weather-10": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "date",
+   "weather"
+  ],
+  "rows": [
+   [
+    2012,
+    191
+   ],
+   [
+    2013,
+    158
+   ],
+   [
+    2014,
+    148
+   ],
+   [
+    2015,
+    144
+   ]
+  ],
+  "fingerprint": "13e11d291f9c85d5"
+ },
+ "weather-11": {
+  "kind": "scalar",
+  "value": 8.204312114989733,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "88ae9185c2cc3606"
+ },
+ "weather-12": {
+  "kind": "scalar",
+  "value": -7.1,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "4b24e95e9a295cb1"
+ },
+ "weather-13": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "date",
+   "precipitation"
+  ],
+  "rows": [
+   [
+    "2015-01",
+    93.0
+   ],
+   [
+    "2015-02",
+    134.2
+   ],
+   [
+    "2015-03",
+    113.5
+   ],
+   [
+    "2015-04",
+    51.6
+   ],
+   [
+    "2015-05",
+    14.8
+   ],
+   [
+    "2015-06",
+    5.9
+   ],
+   [
+    "2015-07",
+    2.3
+   ],
+   [
+    "2015-08",
+    83.3
+   ],
+   [
+    "2015-09",
+    21.1
+   ],
+   [
+    "2015-10",
+    122.4
+   ],
+   [
+    "2015-11",
+    212.6
+   ],
+   [
+    "2015-12",
+    284.5
+   ]
+  ],
+  "fingerprint": "0dd1d160a7fde9b3"
+ },
+ "weather-14": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "weather",
+   "wind"
+  ],
+  "rows": [
+   [
+    "drizzle",
+    2.3679245283
+   ],
+   [
+    "fog",
+    2.4811881188
+   ],
+   [
+    "rain",
+    3.6698907956
+   ],
+   [
+    "snow",
+    4.4115384615
+   ],
+   [
+    "sun",
+    2.95640625
+   ]
+  ],
+  "fingerprint": "7b75ff0c0b2e1e56"
+ },
+ "weather-15": {
+  "kind": "scalar",
+  "value": 53,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "13627b37b5f80560"
+ },
+ "weather-16": {
+  "kind": "scalar",
+  "value": 2015,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "8e9d02b35d5621fe"
+ },
+ "weather-17": {
+  "kind": "scalar",
+  "value": 148,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "5892fd4ec0ee15af"
+ },
+ "weather-18": {
+  "kind": "scalar",
+  "value": 8.380645161290321,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "3ff4e639100e6a2e"
+ },
+ "weather-19": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "weather",
+   "value"
+  ],
+  "rows": [
+   [
+    "drizzle",
+    7
+   ],
+   [
+    "fog",
+    52
+   ],
+   [
+    "rain",
+    144
+   ],
+   [
+    "sun",
+    162
+   ]
+  ],
+  "fingerprint": "fc2be1b9d00fd588"
+ },
+ "weather-20": {
+  "kind": "refusal",
+  "value": null,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "cd93a3099aea2bbc"
+ },
+ "penguins-01": {
+  "kind": "scalar",
+  "value": 344,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "49a86300d014a98b"
+ },
+ "penguins-02": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "species",
+   "value"
+  ],
+  "rows": [
+   [
+    "Adelie",
+    152
+   ],
+   [
+    "Chinstrap",
+    68
+   ],
+   [
+    "Gentoo",
+    124
+   ]
+  ],
+  "fingerprint": "63ddfe3b7663319f"
+ },
+ "penguins-03": {
+  "kind": "scalar",
+  "value": 4201.754385964912,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "0e221e481a9a3054"
+ },
+ "penguins-04": {
+  "kind": "scalar",
+  "value": 11,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "46ed34bc38889878"
+ },
+ "penguins-05": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "species",
+   "flipper_length_mm"
+  ],
+  "rows": [
+   [
+    "Adelie",
+    189.9536423841
+   ],
+   [
+    "Chinstrap",
+    195.8235294118
+   ],
+   [
+    "Gentoo",
+    217.1869918699
+   ]
+  ],
+  "fingerprint": "626bee0d941c7ceb"
+ },
+ "penguins-06": {
+  "kind": "text",
+  "value": "Gentoo",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "405e109221eb0b84"
+ },
+ "penguins-07": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "island",
+   "species",
+   "value"
+  ],
+  "rows": [
+   [
+    "Biscoe",
+    "Adelie",
+    44
+   ],
+   [
+    "Biscoe",
+    "Gentoo",
+    124
+   ],
+   [
+    "Dream",
+    "Adelie",
+    56
+   ],
+   [
+    "Dream",
+    "Chinstrap",
+    68
+   ],
+   [
+    "Torgersen",
+    "Adelie",
+    52
+   ]
+  ],
+  "fingerprint": "46255bc239e60c96"
+ },
+ "penguins-08": {
+  "kind": "scalar",
+  "value": 124,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "23f9ef9d7fb8e67b"
+ },
+ "penguins-09": {
+  "kind": "scalar",
+  "value": 44.45,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "7f171603cfe3d83c"
+ },
+ "penguins-10": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "sex",
+   "body_mass_g"
+  ],
+  "rows": [
+   [
+    "female",
+    3862.2727272727
+   ],
+   [
+    "male",
+    4545.6845238095
+   ]
+  ],
+  "fingerprint": "7b48586d0d9722fd"
+ },
+ "penguins-11": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "species",
+   "sex",
+   "body_mass_g"
+  ],
+  "rows": [
+   [
+    "Adelie",
+    "female",
+    3368.8356164384
+   ],
+   [
+    "Adelie",
+    "male",
+    4043.4931506849
+   ],
+   [
+    "Chinstrap",
+    "female",
+    3527.2058823529
+   ],
+   [
+    "Chinstrap",
+    "male",
+    3938.9705882353
+   ],
+   [
+    "Gentoo",
+    "female",
+    4679.7413793103
+   ],
+   [
+    "Gentoo",
+    "male",
+    5484.8360655738
+   ]
+  ],
+  "fingerprint": "8e3009087bef16fd"
+ },
+ "penguins-12": {
+  "kind": "scalar",
+  "value": 61,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "c093333ada7740c8"
+ },
+ "penguins-13": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "species",
+   "body_mass_g"
+  ],
+  "rows": [
+   [
+    "Gentoo",
+    6300.0
+   ],
+   [
+    "Gentoo",
+    6050.0
+   ]
+  ],
+  "fingerprint": "ffcfc34f931dd1b1"
+ },
+ "penguins-14": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "year",
+   "value"
+  ],
+  "rows": [
+   [
+    2007,
+    110
+   ],
+   [
+    2008,
+    114
+   ],
+   [
+    2009,
+    120
+   ]
+  ],
+  "fingerprint": "8f6d29d3ff6c69e0"
+ },
+ "penguins-15": {
+  "kind": "scalar",
+  "value": 0.8712017673060114,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "09267e0baa1c2517"
+ },
+ "penguins-16": {
+  "kind": "scalar",
+  "value": 2,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "342969c6d0b9379a"
+ },
+ "penguins-17": {
+  "kind": "scalar",
+  "value": 45.25748502994012,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "dbcd4244c8c44d84"
+ },
+ "penguins-18": {
+  "kind": "scalar",
+  "value": 48.739495798319325,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "d6c9a0193eb47731"
+ },
+ "penguins-19": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "species",
+   "bill_depth_mm"
+  ],
+  "rows": [
+   [
+    "Adelie",
+    18.3463576159
+   ],
+   [
+    "Chinstrap",
+    18.4205882353
+   ],
+   [
+    "Gentoo",
+    14.9821138211
+   ]
+  ],
+  "fingerprint": "c14320da110ca631"
+ },
+ "penguins-20": {
+  "kind": "refusal",
+  "value": null,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "b471e181f9326428"
+ },
+ "gapminder-01": {
+  "kind": "scalar",
+  "value": 62,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "f9d2c153cea5b51c"
+ },
+ "gapminder-02": {
+  "kind": "scalar",
+  "value": 11,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "d91b5ddfabc4a930"
+ },
+ "gapminder-03": {
+  "kind": "scalar",
+  "value": 73.98612903225805,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "2fbdde7ff2dd5015"
+ },
+ "gapminder-04": {
+  "kind": "text",
+  "value": "Japan",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "3e586f6f1c976226"
+ },
+ "gapminder-05": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "country",
+   "pop"
+  ],
+  "rows": [
+   [
+    "China",
+    1304887562
+   ],
+   [
+    "India",
+    1154638713
+   ],
+   [
+    "United States",
+    296842670
+   ],
+   [
+    "Indonesia",
+    228805144
+   ],
+   [
+    "Brazil",
+    186797334
+   ]
+  ],
+  "fingerprint": "9ca4f86464a48011"
+ },
+ "gapminder-06": {
+  "kind": "scalar",
+  "value": 398577992,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "48ca2b79256fdd71"
+ },
+ "gapminder-07": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "year",
+   "pop"
+  ],
+  "rows": [
+   [
+    1955,
+    2165658066
+   ],
+   [
+    1960,
+    2378037021
+   ],
+   [
+    1965,
+    2629431020
+   ],
+   [
+    1970,
+    2919034071
+   ],
+   [
+    1975,
+    3217474733
+   ],
+   [
+    1980,
+    3507311659
+   ],
+   [
+    1985,
+    3830028603
+   ],
+   [
+    1990,
+    4182912907
+   ],
+   [
+    1995,
+    4511088818
+   ],
+   [
+    2000,
+    4824231189
+   ],
+   [
+    2005,
+    5131438623
+   ]
+  ],
+  "fingerprint": "b00949c33e5c47cc"
+ },
+ "gapminder-08": {
+  "kind": "scalar",
+  "value": 4.899677419354839,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "27c6fbac41f9aac7"
+ },
+ "gapminder-09": {
+  "kind": "scalar",
+  "value": 0,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "69403fb59b09e64e"
+ },
+ "gapminder-10": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "year",
+   "life_expect"
+  ],
+  "rows": [
+   [
+    1955,
+    53.92
+   ],
+   [
+    1960,
+    27.79
+   ],
+   [
+    1965,
+    58.47
+   ],
+   [
+    1970,
+    60.88
+   ],
+   [
+    1975,
+    62.81
+   ],
+   [
+    1980,
+    64.41
+   ],
+   [
+    1985,
+    66.59
+   ],
+   [
+    1990,
+    68.09
+   ],
+   [
+    1995,
+    69.75
+   ],
+   [
+    2000,
+    71.33
+   ],
+   [
+    2005,
+    72.98
+   ]
+  ],
+  "fingerprint": "e7791db8aac4c663"
+ },
+ "gapminder-11": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "cluster",
+   "life_expect"
+  ],
+  "rows": [
+   [
+    0,
+    62.8775
+   ],
+   [
+    1,
+    78.8784210526
+   ],
+   [
+    2,
+    55.865
+   ],
+   [
+    3,
+    74.5475
+   ],
+   [
+    4,
+    76.1833333333
+   ],
+   [
+    5,
+    72.8133333333
+   ]
+  ],
+  "fingerprint": "abeff488667a771f"
+ },
+ "gapminder-12": {
+  "kind": "scalar",
+  "value": 1995,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "e2d5cf207daef7ed"
+ },
+ "gapminder-13": {
+  "kind": "text",
+  "value": "Peru",
+  "columns": [],
+  "rows": [],
+  "fingerprint": "7bfd9cbb4442012b"
+ },
+ "gapminder-14": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "country",
+   "fertility"
+  ],
+  "rows": [
+   [
+    "Hong Kong, China",
+    0.96
+   ],
+   [
+    "South Korea",
+    1.1
+   ],
+   [
+    "Poland",
+    1.24
+   ]
+  ],
+  "fingerprint": "991937b430026fa5"
+ },
+ "gapminder-15": {
+  "kind": "scalar",
+  "value": 20545186.0,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "93c54eff60646806"
+ },
+ "gapminder-16": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "year",
+   "fertility"
+  ],
+  "rows": [
+   [
+    1955,
+    6.16
+   ],
+   [
+    1960,
+    4.33
+   ],
+   [
+    1965,
+    6.53
+   ],
+   [
+    1970,
+    6.09
+   ],
+   [
+    1975,
+    3.57
+   ],
+   [
+    1980,
+    2.74
+   ],
+   [
+    1985,
+    2.63
+   ],
+   [
+    1990,
+    2.51
+   ],
+   [
+    1995,
+    1.59
+   ],
+   [
+    2000,
+    1.63
+   ],
+   [
+    2005,
+    1.62
+   ]
+  ],
+  "fingerprint": "6479df3ea7b54048"
+ },
+ "gapminder-17": {
+  "kind": "scalar",
+  "value": 4,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "c39e7eba49b282e2"
+ },
+ "gapminder-18": {
+  "kind": "table",
+  "value": null,
+  "columns": [
+   "year",
+   "life_expect"
+  ],
+  "rows": [
+   [
+    1955,
+    53.59
+   ],
+   [
+    1960,
+    57.15
+   ],
+   [
+    1965,
+    59.87
+   ],
+   [
+    1970,
+    61.44
+   ],
+   [
+    1975,
+    64.21
+   ],
+   [
+    1980,
+    66.19
+   ],
+   [
+    1985,
+    68.62
+   ],
+   [
+    1990,
+    70.85
+   ],
+   [
+    1995,
+    72.35
+   ],
+   [
+    2000,
+    74.21
+   ],
+   [
+    2005,
+    75.01
+   ]
+  ],
+  "fingerprint": "ecb19aa01ae6fd4d"
+ },
+ "gapminder-19": {
+  "kind": "scalar",
+  "value": 4.596000000000001,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "85e0c846059b483c"
+ },
+ "gapminder-20": {
+  "kind": "refusal",
+  "value": null,
+  "columns": [],
+  "rows": [],
+  "fingerprint": "6ecaf820465a3668"
+ }
+}
