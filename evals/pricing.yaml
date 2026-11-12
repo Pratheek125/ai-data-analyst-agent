@@ -1,0 +1,15 @@
+# Token prices for cost estimates in `python -m evals.report`.
+#
+# USD per 1 million tokens. Keys must match the `model` recorded in the results
+# (the model name the provider returned, e.g. "gemini-2.5-flash").
+#
+# Prices change often, so they are NOT filled in for you: copy the current
+# numbers from your provider's pricing page before quoting costs. Models not
+# listed here are reported without a cost. Free-tier usage costs $0; list the
+# model with zeros if that's what you want the report to show.
+#
+# Example (made-up numbers):
+#   some-model-name:
+#     input: 0.30
+#     output: 2.50
+{}
