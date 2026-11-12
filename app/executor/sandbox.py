@@ -20,6 +20,7 @@ static checks on the code.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import subprocess
@@ -29,6 +30,9 @@ import time
 from pathlib import Path
 
 from app.models import ExecutionResult
+from app.security.code_policy import ALLOWED_IMPORTS, check_code, format_violations
+
+logger = logging.getLogger(__name__)
 
 HARNESS_PATH = Path(__file__).with_name("harness.py")
 MAX_STDERR_CHARS = 2000
@@ -41,8 +45,12 @@ class CodeExecutor:
         memory_limit_mb: int = 1024,
         max_result_rows: int = 500,
         python_executable: str = sys.executable,
+        enforce_policy: bool = True,
     ) -> None:
         self.timeout_seconds = timeout_seconds
+        # Static + runtime code policy (Phase 3). Only tests that probe the
+        # sandbox itself turn this off, to check what a policy bypass could do.
+        self.enforce_policy = enforce_policy
         self.memory_limit_mb = memory_limit_mb
         self.max_result_rows = max_result_rows
         # Use the same interpreter as the server, so the child has the same
@@ -66,6 +74,17 @@ class CodeExecutor:
 
         def elapsed_ms() -> float:
             return round((time.perf_counter() - start) * 1000, 1)
+
+        if self.enforce_policy:
+            violations = check_code(code)
+            if violations:
+                logger.warning("Blocked generated code: %s", [v.message for v in violations])
+                return ExecutionResult(
+                    success=False,
+                    error=format_violations(violations),
+                    duration_ms=elapsed_ms(),
+                    blocked=True,
+                )
 
         # A fresh temp dir per run: the child's working directory and the place
         # for the job/code/output files. Deleted automatically afterwards.
@@ -92,6 +111,9 @@ class CodeExecutor:
                         },
                         "save_result_path": (
                             str(Path(save_result_to).resolve()) if save_result_to else None
+                        ),
+                        "allowed_imports": (
+                            sorted(ALLOWED_IMPORTS) if self.enforce_policy else None
                         ),
                     }
                 ),

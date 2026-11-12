@@ -235,3 +235,19 @@ def test_demo_mode_runs_end_to_end(make_agent, small_dataset) -> None:
     assert [s.status for s in resp.steps] == ["succeeded", "succeeded"]
     assert resp.steps[1].attempts[-1].execution.chart_json is not None
     assert resp.summary == DEMO_SUMMARY
+
+
+def test_blocked_code_gets_policy_feedback_and_is_fixed(make_agent, small_dataset) -> None:
+    llm = FakeLLMClient.scripted(
+        [
+            plan("Total sales"),
+            code("import os\nresult = df['sales'].sum()"),
+            code("result = df['sales'].sum()"),
+            SUMMARY,
+        ]
+    )
+    resp = make_agent(llm).ask(small_dataset.dataset_id, "Total sales?")
+    first, second = resp.steps[0].attempts
+    assert first.execution.blocked and first.problem == "error"
+    assert "SafetyPolicyError" in first.feedback
+    assert second.execution.result == ScalarResult(value=1000)

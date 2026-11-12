@@ -99,9 +99,14 @@ def test_memory_limit_is_enforced(run) -> None:
     assert "MemoryError" in out.error
 
 
-def test_api_keys_are_not_visible_to_generated_code(run, monkeypatch) -> None:
+def test_api_keys_are_not_visible_to_generated_code(store, small_dataset, monkeypatch) -> None:
+    # Policy off: simulate code that got past the static checks.
+    executor = CodeExecutor(enforce_policy=False)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-should-not-leak")
-    out = run("import os\nresult = os.environ.get('OPENAI_API_KEY', 'absent')")
+    out = executor.run(
+        "import os\nresult = os.environ.get('OPENAI_API_KEY', 'absent')",
+        store.data_path(small_dataset.dataset_id),
+    )
     assert out.result == TextResult(value="absent")
 
 

@@ -172,6 +172,53 @@ def save_table(table: Any, path: str) -> str | None:
         return f"Could not save the result for later steps: {exc!r}"
 
 
+# --- Runtime restrictions (defence in depth behind the static code policy) ---
+
+SAFE_BUILTINS = [
+    "abs", "all", "any", "bin", "bool", "bytes", "callable", "chr", "complex", "dict",
+    "divmod", "enumerate", "filter", "float", "format", "frozenset", "hash", "hex", "int",
+    "isinstance", "issubclass", "iter", "len", "list", "map", "max", "min", "next",
+    "object", "oct", "ord", "pow", "print", "range", "repr", "reversed", "round", "set",
+    "slice", "sorted", "str", "sum", "tuple", "type", "zip", "__build_class__",
+    "ArithmeticError", "AssertionError", "AttributeError", "Exception", "IndexError",
+    "KeyError", "LookupError", "NameError", "NotImplementedError", "OverflowError",
+    "RuntimeError", "StopIteration", "TypeError", "ValueError", "ZeroDivisionError",
+]  # fmt: skip
+
+
+def make_restricted_builtins(allowed_imports: set[str]) -> dict[str, Any]:
+    """The builtins the generated code sees: no open/eval/exec/compile/input,
+    an import that only allows listed modules, and getattr/hasattr that refuse
+    private names. Library code (pandas etc.) keeps the normal builtins: this
+    only applies to the code we exec."""
+    import builtins
+
+    safe = {name: getattr(builtins, name) for name in SAFE_BUILTINS}
+
+    def safe_import(name, globals=None, locals=None, fromlist=(), level=0):  # noqa: A002
+        if level != 0 or name.split(".")[0] not in allowed_imports:
+            raise ImportError(f"import of '{name}' is not allowed")
+        return builtins.__import__(name, globals, locals, fromlist, level)
+
+    def safe_getattr(obj, name, *default):
+        if name.startswith("_"):
+            raise AttributeError(f"access to '{name}' is not allowed")
+        return getattr(obj, name, *default)
+
+    def safe_hasattr(obj, name):
+        return not name.startswith("_") and hasattr(obj, name)
+
+    safe.update(__import__=safe_import, getattr=safe_getattr, hasattr=safe_hasattr)
+    return safe
+
+
+def disable_figure_show() -> None:
+    """fig.show() would try to open a browser or start a local server: make it a no-op."""
+    from plotly.basedatatypes import BaseFigure
+
+    BaseFigure.show = lambda self, *args, **kwargs: None  # type: ignore[method-assign]
+
+
 def is_plotly_figure(obj: Any) -> bool:
     try:
         from plotly.basedatatypes import BaseFigure
@@ -195,6 +242,7 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
     # date_as_object=False turns DATE columns into datetime64, so `.dt` works.
     df = pq.read_table(job["data_path"]).to_pandas(date_as_object=False)
 
+    disable_figure_show()
     namespace: dict[str, Any] = {
         "__name__": "__analysis__",
         "df": df,
@@ -206,6 +254,9 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
     # Phase 2: results saved by earlier steps/turns, preloaded as r1, r2, ...
     for name, path in job.get("artifacts", {}).items():
         namespace[name] = pq.read_table(path).to_pandas(date_as_object=False)
+    # Phase 3: restricted builtins (set last, after our own imports are done).
+    if job.get("allowed_imports") is not None:
+        namespace["__builtins__"] = make_restricted_builtins(set(job["allowed_imports"]))
     stdout_buffer = io.StringIO()
 
     def captured_stdout() -> str:

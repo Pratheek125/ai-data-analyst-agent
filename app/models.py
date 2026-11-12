@@ -91,6 +91,8 @@ class ExecutionResult(BaseModel):
     duration_ms: float
     # True if the full result table was written to Parquet (Phase 2 artifacts).
     result_saved: bool = False
+    # True if the code was rejected by the safety policy and never ran (Phase 3).
+    blocked: bool = False
 
 
 # ---------------------------------------------------------------------------

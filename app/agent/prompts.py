@@ -99,6 +99,10 @@ numeric columns. Avoid pie charts. Always set a title and readable axis labels.
 6. If the step cannot be done with this data, set `result` to a short string \
 explaining why.
 7. Keep the code short and readable. Do not use print().
+8. Safety policy (violations are rejected without running): no file, network \
+or system access, no eval/exec/open, no __dunder__ attributes, no reading or \
+writing files (read_csv, to_csv, ...). Use boolean indexing instead of \
+df.query()/df.eval().
 
 Reply with exactly one ```python code block and nothing else."""
 

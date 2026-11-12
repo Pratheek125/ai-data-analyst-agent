@@ -46,6 +46,9 @@ and axis labels. Otherwise do not define `fig`.
 5. If the question cannot be answered from this data, set `result` to a short \
 string explaining why.
 6. Keep the code short and readable. Do not use print().
+7. No file, network or system access, no eval/exec/open, no __dunder__ \
+attributes, no df.query()/df.eval() (use boolean indexing). Code that breaks \
+these rules is rejected without running.
 
 Reply with exactly one ```python code block and nothing else."""
 
