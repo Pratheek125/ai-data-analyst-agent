@@ -10,10 +10,10 @@ Deliberately NOT stored: failed attempts and tracebacks (noise that would
 mislead later turns) and full result tables (too large for a prompt; the
 agent's code can load them as r1, r2, ...).
 
-`ConversationStore` keeps conversations in a dict guarded by a lock. Its
-methods (create/get/save/delete) map one-to-one onto the PostgreSQL tables
-planned for later, so swapping the storage won't touch the agent loop.
-Limitation: memory is lost when the server restarts.
+`ConversationStore` keeps conversations in a dict guarded by a lock (lost
+on restart; fine for local use and tests). `SqlConversationStore`
+(sql_store.py) has the same methods and persists to PostgreSQL when
+DATABASE_URL is set, so the storage can change without touching the agent.
 """
 
 from __future__ import annotations

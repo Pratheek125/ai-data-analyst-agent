@@ -23,7 +23,7 @@ from fastapi import FastAPI
 
 from app.agent.artifacts import ArtifactStore
 from app.agent.loop import AgentConfig, AgentService
-from app.agent.memory import ConversationStore
+from app.agent.sql_store import create_conversation_store
 from app.api.routes import router
 from app.config import Settings, get_settings
 from app.data.cleanup import CleanupWorker, purge_expired
@@ -68,7 +68,9 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
     # Docker sandbox or local subprocess, per EXEC_BACKEND (fails fast if
     # EXEC_BACKEND=docker but Docker/the image is missing).
     executor = create_executor(settings)
-    conversations = ConversationStore()
+    conversations = create_conversation_store(
+        settings.database_url.get_secret_value() if settings.database_url else None
+    )
     artifacts = ArtifactStore(settings.upload_dir)
     app.state.settings = settings
     app.state.rate_limiters = {

@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     # Only behind a reverse proxy you control: use X-Forwarded-For as the client IP.
     trust_proxy_headers: bool = False
 
+    # --- Persistence (Phase 5) ---------------------------------------------
+    # SQLAlchemy URL for conversation storage, e.g.
+    # postgresql+psycopg://user:pass@postgres:5432/analyst. Empty = in memory.
+    database_url: SecretStr | None = None
+
     # --- Uploads -----------------------------------------------------------
     upload_dir: Path = PROJECT_ROOT / "uploads"
     max_upload_mb: int = Field(default=50, gt=0)
