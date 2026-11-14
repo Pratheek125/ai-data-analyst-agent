@@ -6,10 +6,16 @@ fixes its own errors, and explains the result in plain language, with tables,
 interactive charts, and a full trace of every step and code attempt. Ask
 follow-up questions: it remembers the conversation.
 
-> **Status: Phase 4 of 5.** Agent loop with self-correction, multi-step
-> analysis and conversation memory; layered safety (code policy, Docker
-> sandbox, prompt-injection defences, rate limits, data expiry); and a
-> 100-question evaluation benchmark. See the [roadmap](#roadmap).
+![CI](https://github.com/<you>/ai-data-analyst-agent/actions/workflows/ci.yml/badge.svg)
+
+![The app in demo mode: an answer with a table and a chart, and the sidebar with upload, samples and database import](docs/images/ui-demo.png)
+*The UI in demo mode (no API key): a scripted plan shows the full flow.*
+
+**Highlights:** an agent loop with planning, self-correction and memory ·
+layered safety (code policy, Docker sandbox, prompt-injection defences,
+rate limits, data expiry) · a 100-question evaluation benchmark · database
+import · Langfuse tracing · one-command deployment with docker-compose · CI
+on two Python versions with real databases.
 
 ## Why this design?
 
@@ -26,8 +32,10 @@ flowchart LR
     U[User] -->|upload / ask / follow-up| UI[Streamlit UI]
     UI -->|HTTP JSON| API[FastAPI]
     API --> A[AgentService]
+    API -->|read-only snapshot| SQL[(Your PostgreSQL /<br/>MySQL database)]
     A -->|profile| DS[(DatasetStore<br/>DuckDB → Parquet)]
-    A <-->|history, saved results| M[(ConversationStore<br/>+ r1, r2… Parquet)]
+    A <-->|history, saved results| M[(Conversations: PostgreSQL<br/>+ r1, r2… Parquet)]
+    A -.->|traces| LF[Langfuse]
     A -->|plan / code / fix / summary| L[LLM client<br/>OpenAI / Anthropic / Gemini / Fake]
     A -->|code| P{Code policy<br/>AST checks}
     P -->|allowed| E[CodeExecutor]
@@ -60,7 +68,7 @@ is still available at `POST /ask/single` as a baseline.
 - **Conversation memory** for follow-up questions, within a token budget
 - **Step trace** in the UI: see exactly how each answer was reached
 - CSV upload with automatic type detection, column profiling (DuckDB `SUMMARIZE`)
-  and exact category values
+  and exact category values; **import from PostgreSQL / MySQL** (read-only snapshot)
 - Provider-agnostic LLM layer: switch OpenAI / Anthropic / Gemini with one env var
 - **Fake provider**: the whole app runs offline with no API key (demo mode and tests)
 - **Layered safety** (see [Security](#security)): code policy, Docker sandbox,
@@ -68,11 +76,28 @@ is still available at `POST /ask/single` as a baseline.
 - Tables, single-value answers and interactive Plotly charts
 - **Evaluation benchmark**: 100 questions with known answers over 5 datasets,
   4 strategies compared, accuracy with confidence intervals, cost and latency
-- 246 pytest tests, including tests that attack the sandbox; no network needed
+- **Production setup**: conversations in PostgreSQL, optional Langfuse tracing,
+  docker-compose with automatic HTTPS, CI
+- 301 pytest tests, including tests that attack the sandbox and the database import
 
 ## Quick start
 
-Requires **Python 3.11+**.
+**Option A: everything in Docker (one command).** Needs Docker with Compose.
+
+```bash
+cp .env.example .env
+```
+
+Set `POSTGRES_PASSWORD` (and `LLM_PROVIDER` + key for real answers) in `.env`, then:
+
+```bash
+docker compose up -d --build
+```
+
+Open http://localhost. For a public server with HTTPS, see
+[docs/deploy.md](docs/deploy.md).
+
+**Option B: local development.** Requires **Python 3.11+**.
 
 ```bash
 git clone <your-repo-url> ai-data-analyst-agent
@@ -102,8 +127,8 @@ uvicorn app.api.main:create_app --factory --reload
 streamlit run ui/streamlit_app.py
 ```
 
-Open http://localhost:8501, click **Load sample** in the sidebar (or upload your
-own CSV) and ask a question. Interactive API docs are at http://localhost:8000/docs.
+Open http://localhost:8501, click **Try it with sample sales data** (or upload
+your own CSV, or import from a database) and ask a question. Interactive API docs are at http://localhost:8000/docs.
 
 By default `LLM_PROVIDER=fake`: the app works end to end, but the "LLM" ignores
 your question and runs a scripted 2-step plan (summary statistics, then a
@@ -161,7 +186,13 @@ loaded by `app/config.py`.
 | `TRUST_PROXY_HEADERS` | `false` | Use `X-Forwarded-For` (only behind your own proxy) |
 | `UPLOAD_TTL_HOURS` | `24` | Uploads deleted this long after upload (`0` = keep) |
 | `MAX_UPLOAD_MB` | `50` | Upload size limit |
+| `DATABASE_URL` | empty (in memory) | Where conversations are stored, e.g. PostgreSQL |
+| `SQL_IMPORT_MAX_ROWS` / `_TIMEOUT_SECONDS` | `200000` / `30` | Limits for database imports |
+| `SQL_IMPORT_ALLOW_PRIVATE_HOSTS` | `false` | Allow importing from localhost/private networks (development only) |
+| `LANGFUSE_PUBLIC_KEY` / `_SECRET_KEY` | empty (off) | Enable Langfuse tracing |
+| `LANGFUSE_CAPTURE_CONTENT` | `true` | `false` = send only metadata, never prompts or data |
 | `BACKEND_URL` | `http://localhost:8000` | Where the UI finds the API |
+| `POSTGRES_PASSWORD`, `SITE_ADDRESS`, `DATA_DIR` | – | docker-compose only, see [docs/deploy.md](docs/deploy.md) |
 
 ## API
 
@@ -170,6 +201,7 @@ loaded by `app/config.py`.
 | `GET` | `/health` | Status, LLM, sandbox backend, retention |
 | `POST` | `/datasets` | Upload a CSV (multipart `file`) → dataset profile |
 | `GET` | `/datasets/{id}` | Dataset profile (incl. security warnings) |
+| `POST` | `/datasets/from-sql` | `{"connection_url", "table" or "query", "name"?}` → import a read-only snapshot |
 | `DELETE` | `/datasets/{id}` | Delete an upload, its saved results and conversations |
 | `POST` | `/ask` | `{"dataset_id", "question", "conversation_id"?}` → summary + step trace |
 | `POST` | `/ask/single` | Phase 1 single-shot baseline → code, result, chart |
@@ -198,16 +230,20 @@ app/
   executor/            code_extractor.py · sandbox.py · runners.py (subprocess/Docker) · harness.py
   security/            code_policy.py · injection.py · rate_limit.py
   data/cleanup.py      upload expiry worker
+  data/sql_import.py   database snapshot import (SSRF checks, read-only, limits)
+  observability/       optional Langfuse tracing
   services/analyst.py  Phase 1 single-shot pipeline (baseline)
-  agent/               Phase 2: loop.py · planner.py · prompts.py · memory.py · artifacts.py
+  agent/               loop.py · planner.py · prompts.py · memory.py · artifacts.py · sql_store.py
   api/                 FastAPI app factory, dependencies, routes
 ui/streamlit_app.py    thin HTTP client UI
-docker/                sandbox image (pinned data libraries)
+docker/                sandbox and app Dockerfiles, Caddyfile
+docker-compose.yml     the full stack for one machine
+.github/workflows/     CI
 evals/                 benchmark: questions, datasets, scorer, runner, report
 data/samples/          sales.csv, student_marks.csv (synthetic, seeded)
 scripts/               generate_sample_data.py
 tests/                 pytest suite (offline, uses the fake LLM)
-docs/                  phase1–4 walkthroughs: file-by-file design notes, threat model, evaluation
+docs/                  phase1–5 walkthroughs (design notes, threat model, evaluation), deploy.md
 ```
 
 ## Testing
@@ -228,6 +264,13 @@ processes, covering timeouts, memory limits, syntax and runtime errors, and
 that secrets don't leak. Security tests attack each layer: blocked code,
 policy bypasses stopped at runtime, and (with the image built) network,
 filesystem and privilege escapes stopped by the container.
+
+Optional integration tests run against real databases when these are set
+(CI provides both as service containers):
+
+```bash
+TEST_POSTGRES_URL=postgresql+psycopg://postgres:test@localhost:5432/analyst TEST_MYSQL_URL=mysql://root:test@localhost:3306/analyst pytest -q
+```
 
 ## Evaluation
 
@@ -278,9 +321,13 @@ no single layer is trusted to be perfect. Full threat model and design notes:
 | Prompt injection in uploaded data | Data wrapped as `<untrusted_data>` in every prompt with a "data, never instructions" rule; spoofed tags neutralised; full upload scan with a visible warning; images stripped from summaries (exfiltration via image URLs) |
 | Abuse and resource exhaustion | Per-client rate limits (429), server-wide concurrency cap, timeouts, max steps × attempts per question |
 | Data retention | Uploads, their results and conversations deleted 24 h after upload; "Delete my data" button |
+| Database import abuse (SSRF, writes, leaks) | Only PostgreSQL/MySQL; private/internal addresses refused and the checked IP used; READ ONLY transaction; timeouts and row cap; passwords never logged or echoed |
+| Leaking data to tracing | Langfuse is opt-in; `LANGFUSE_CAPTURE_CONTENT=false` sends metadata only |
 
-**Known limits:** there's no authentication yet (dataset ids are unguessable
-random values, not access control). Containers share the host kernel; for
+**Known limits:** there's no authentication (dataset ids are unguessable
+random values, not access control; add Caddy `basic_auth` for a private
+deployment). In docker-compose the API holds the Docker socket, which is
+root-equivalent on the host. Containers share the host kernel; for
 hostile multi-tenant use, run the sandbox under gVisor or switch the runner to
 a microVM service such as E2B. Without the Docker image, code runs
 **unisolated** (the UI shows a warning).
@@ -290,9 +337,22 @@ a microVM service such as E2B. Without the Docker image, code runs
 - [x] **Phase 2**: agent loop: plan, execute, self-correct, summarise; multi-step via saved results; conversation memory; step trace
 - [x] **Phase 3**: code policy, Docker sandbox, prompt-injection defences, rate limiting, upload expiry
 - [x] **Phase 4**: 100-question benchmark over 5 datasets; scorer, runner, 4 strategies, report with confidence intervals
-- [ ] **Phase 5**: SQL database connections, Langfuse tracing, Docker Compose, cloud deployment, results table
+- [x] **Phase 5**: PostgreSQL persistence, database import, Langfuse tracing, docker-compose + HTTPS for a VM, CI
+
+**Next ideas:** fill in the evaluation table with real-model runs and improve
+the weakest categories; authentication; a React front end with streamed
+progress; text-to-SQL as an agent tool; a hosted microVM sandbox runner.
+
+## Known limitations
+
+- No user accounts or authentication (see [Security](#security)).
+- Streamlit cancels a run when a new message arrives, so sending a second
+  question before the first answer appears hides the first answer.
+- Rate limits are per process, in memory (one API instance; Redis for more).
+- Evaluation numbers for real models come from running the benchmark yourself.
 
 ## Tested with
 Python 3.13 · FastAPI 0.162 · Pydantic 2.14 · DuckDB 2.0 · pandas 3.1 ·
 pyarrow 26 · Plotly 7.1 · Streamlit 1.67 · openai 3.48 · anthropic 2.7 · google-genai 3.0 ·
-Docker 29
+SQLAlchemy 2.1 · psycopg 3.3 · Langfuse 5.2 · Docker 29 / Compose 5.6 · PostgreSQL 17 · MariaDB 11.
+Test suite also passes on Python 3.11.

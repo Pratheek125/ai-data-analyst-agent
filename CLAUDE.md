@@ -25,12 +25,16 @@ clever code.
   runner. Runner = Docker container (`docker/sandbox.Dockerfile`; no network,
   read-only fs, nobody user, mem/CPU/pids limits) or local subprocess fallback,
   chosen by `EXEC_BACKEND` (auto | docker | subprocess).
-- Data: DuckDB to ingest/profile uploads (stored as Parquet). PostgreSQL for
-  sessions/chat history later.
+- Data: DuckDB to ingest/profile uploads (stored as Parquet); database
+  snapshot import from PostgreSQL/MySQL/MariaDB (`app/data/sql_import.py`).
+  Conversations in PostgreSQL when DATABASE_URL is set (`app/agent/sql_store.py`).
 - Frontend: Streamlit (`ui/`) talking to the API over HTTP. Maybe React later.
 - Charts: Plotly, sent between processes as Plotly JSON.
-- Observability: Langfuse (Phase 5).
-- Packaging: Docker + docker-compose (Phase 5), `.env` for secrets.
+- Observability: optional Langfuse tracing behind a `Tracer` interface
+  (`app/observability/tracing.py`); no-op without keys.
+- Packaging: `docker-compose.yml` (Caddy → UI → API → Postgres + sandbox via
+  host Docker), `docker/app.Dockerfile`, CI in `.github/workflows/ci.yml`.
+  Deploy target: a VM with Docker (docs/deploy.md), not PaaS (no nested Docker).
 
 ## Roadmap
 - [x] **Phase 1**: upload CSV → ask question → LLM writes pandas code → run it →
@@ -46,8 +50,10 @@ clever code.
   reference code → generated expected answers; tolerant scorer; runner with 4
   strategies (agent, agent-no-plan, agent-no-retry, single) + oracle; report
   with Wilson CIs and McNemar. Real-model results come from the user's runs.
-- [ ] **Phase 5**: production: SQL DB connections, Langfuse, deploy
-  (Render/Railway + Vercel), "Try sample data", polished README + diagram + results.
+- [x] **Phase 5**: production: persistent conversations (Postgres), database
+  snapshot import (SSRF-safe, read-only), Langfuse tracing, docker-compose + Caddy
+  for a VM, CI (3.11/3.13, real Postgres/MariaDB, Docker tests, oracle), sample
+  button. See docs/phase5-walkthrough.md and docs/deploy.md.
 
 ## Layout
 ```
@@ -63,6 +69,8 @@ app/
   security/            code_policy.py (AST checks), injection.py (untrusted-data wrapping,
                        detection, image stripping), rate_limit.py (sliding window + dependency)
   data/cleanup.py      purge_expired() + CleanupWorker thread (started in the app lifespan)
+  data/sql_import.py   check_url (SSRF), check_query, run_query (READ ONLY txn, timeouts, row cap)
+  observability/       tracing.py: Tracer (no-op), LangfuseTracer, create_tracer()
   services/analyst.py  Phase 1 single-shot pipeline (kept as baseline: POST /ask/single)
   agent/               Phase 2 agent
     loop.py            AgentService: plan → steps (code/execute/retry) → summary → remember
@@ -70,9 +78,12 @@ app/
     prompts.py         PLAN / CODE / FIX / SUMMARY prompts + rendering helpers
     memory.py          Conversation/Turn models, ConversationStore, history rendering + trimming
     artifacts.py       on-disk saved results: uploads/<dataset>/conversations/<conv>/r<k>.parquet
+    sql_store.py       SqlConversationStore (same interface, JSON per row) + create_conversation_store()
   api/                 FastAPI app (main.py) + routes (routes.py) + dependency wiring (deps.py)
 ui/streamlit_app.py    Streamlit UI; only talks to the API over HTTP
-docker/                sandbox.Dockerfile + requirements-sandbox.txt (pinned, keep in sync)
+docker/                sandbox.Dockerfile + requirements-sandbox.txt (pinned, keep in sync),
+                       app.Dockerfile (API + UI image), Caddyfile
+docker-compose.yml     full stack; DATA_DIR mounted at the SAME path on host and in the API container
 evals/                 benchmark: questions.yaml, expected.json (generated), datasets/ (+SOURCES.md),
                        schema.py, scoring.py, build_expected.py, llms.py (OracleLLM, RetryingLLM),
                        run.py, report.py, stats.py, pricing.yaml; results/ is git-ignored
@@ -151,6 +162,16 @@ docs/                  Walkthroughs / design notes
   growing existing ones (Phase 2 added `app/agent/`).
 - Each phase gets a `docs/phaseN-walkthrough.md` in the same style (what / why /
   interview questions per file).
+- **Sandbox launching from a container (compose):** `docker run -v` paths are
+  HOST paths. Never mount files from the app image; put anything the sandbox
+  needs in the run folder (EXEC_WORK_DIR, under DATA_DIR). The harness is
+  copied into each run folder for this reason.
+- **Database import** must keep: backend allowlist, all-addresses-public
+  check + connect to the checked IP, own-DB host block, READ ONLY transaction,
+  timeouts, row cap, no password in logs/errors. Add a test for any new backend.
+- **Tracing:** every new LLM call goes through `AgentService._caller` (traced);
+  never send content when LANGFUSE_CAPTURE_CONTENT=false (incl. error text).
+- Optional integration tests: TEST_POSTGRES_URL / TEST_MYSQL_URL (CI sets both).
 - **Benchmark rules:** after editing `evals/questions.yaml` or a benchmark
   dataset, run `python -m evals.build_expected` and review the printed answers
   (watch for ties and ambiguity). The oracle must stay at 100% for every
@@ -164,6 +185,7 @@ docs/                  Walkthroughs / design notes
 uvicorn app.api.main:create_app --factory --reload   # API on :8000, docs at /docs
 streamlit run ui/streamlit_app.py          # UI on :8501
 docker build -f docker/sandbox.Dockerfile -t ai-analyst-sandbox:latest .   # sandbox image
+docker compose up -d --build                # full stack (needs .env with POSTGRES_PASSWORD)
 pytest -q                                  # tests
 python scripts/generate_sample_data.py     # regenerate sample CSVs
 python -m evals.run --strategy all --provider oracle --name oracle   # must be 100%
