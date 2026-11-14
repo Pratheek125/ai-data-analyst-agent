@@ -70,6 +70,7 @@ from app.models import (
     TableResult,
     TokenUsage,
 )
+from app.observability.tracing import NoopTracer, Tracer
 from app.prompts.code_generation import describe_dataset
 from app.security.injection import strip_markdown_images, wrap_untrusted
 
@@ -139,6 +140,7 @@ class AgentService:
         conversations: ConversationStore,
         artifacts: ArtifactStore,
         config: AgentConfig | None = None,
+        tracer: Tracer | None = None,
     ) -> None:
         self.llm = llm
         self.store = store
@@ -146,6 +148,7 @@ class AgentService:
         self.conversations = conversations
         self.artifacts = artifacts
         self.config = config or AgentConfig()
+        self.tracer = tracer or NoopTracer()  # Langfuse when configured (Phase 5)
 
     # ----------------------------------------------------------------- public
 
@@ -164,6 +167,30 @@ class AgentService:
             if conversation_id
             else self.conversations.create(dataset_id)
         )
+        # One trace per question; the conversation id groups follow-ups into a session.
+        with self.tracer.trace(
+            "agent.ask",
+            session_id=conversation.id,
+            input=question,
+            dataset=info.filename,
+            planning=self.config.enable_planning,
+            max_attempts=self.config.max_attempts,
+        ) as obs:
+            response = self._answer(start, info, conversation, question)
+            obs.update(
+                output=response.summary,
+                metadata={
+                    "success": response.success,
+                    "steps": len(response.steps),
+                    "llm_calls": response.llm_calls,
+                },
+            )
+        return response
+
+    def _answer(
+        self, start: float, info: DatasetInfo, conversation: Conversation, question: str
+    ) -> AgentResponse:
+        dataset_id = info.dataset_id
         tracker = _UsageTracker()
         dataset_text = describe_dataset(info)
         memory_text = self._memory_text(conversation)
@@ -220,14 +247,22 @@ class AgentService:
         """An LLM call function that records usage. Every call goes through it."""
 
         def call(system: str, messages: list[ChatMessage], purpose: str) -> str:
-            t0 = time.perf_counter()
-            response = self.llm.complete(system, messages, purpose=purpose)
-            tracker.add(
-                response.input_tokens,
-                response.output_tokens,
-                (time.perf_counter() - t0) * 1000,
-                response.model,
-            )
+            prompt = [{"role": "system", "content": system}, *(m.model_dump() for m in messages)]
+            with self.tracer.generation(purpose, model=self.llm.model, input=prompt) as gen:
+                t0 = time.perf_counter()
+                response = self.llm.complete(system, messages, purpose=purpose)
+                tracker.add(
+                    response.input_tokens,
+                    response.output_tokens,
+                    (time.perf_counter() - t0) * 1000,
+                    response.model,
+                )
+                usage = {"input": response.input_tokens, "output": response.output_tokens}
+                gen.update(
+                    output=response.text,
+                    model=response.model,
+                    usage_details={k: v for k, v in usage.items() if v is not None},
+                )
             return response.text
 
         return call
@@ -263,12 +298,25 @@ class AgentService:
                 code = reply
                 execution = ExecutionResult(success=False, error=str(exc), duration_ms=0.0)
             else:
-                execution = self.executor.run(
-                    code,
-                    ctx.data_path,
-                    artifacts=available,
-                    save_result_to=self.artifacts.pending_path(dataset_id, conv.id, index, number),
-                )
+                with self.tracer.span("execute", input=code) as span:
+                    execution = self.executor.run(
+                        code,
+                        ctx.data_path,
+                        artifacts=available,
+                        save_result_to=self.artifacts.pending_path(
+                            dataset_id, conv.id, index, number
+                        ),
+                    )
+                    span.update(
+                        output={
+                            "success": execution.success,
+                            "blocked": execution.blocked,
+                            "result_kind": execution.result.kind if execution.result else None,
+                            "duration_ms": execution.duration_ms,
+                        },
+                        level="DEFAULT" if execution.success else "ERROR",
+                        status_message=(execution.error or "")[:500] or None,
+                    )
 
             problem, feedback = self._check(execution, step, ctx.info, list(available))
             attempt = Attempt(number=number, code=code, execution=execution, problem=problem)

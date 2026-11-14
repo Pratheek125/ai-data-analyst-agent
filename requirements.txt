@@ -18,6 +18,9 @@ sqlalchemy>=2.0
 psycopg[binary]>=3.1
 pymysql>=1.1   # MySQL/MariaDB database import
 
+# Observability: optional Langfuse tracing (off unless LANGFUSE_* keys are set)
+langfuse>=3.0
+
 streamlit>=1.48
 requests>=2.31
 

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile, status
 from sqlalchemy.engine import make_url
 
 from app.agent.memory import ConversationNotFoundError
@@ -54,7 +54,7 @@ router = APIRouter()
 
 
 @router.get("/health")
-def health(analyst: AnalystDep, settings: SettingsDep) -> dict[str, str | float]:
+def health(analyst: AnalystDep, settings: SettingsDep, request: Request) -> dict[str, str | float]:
     return {
         "status": "ok",
         "llm_provider": analyst.llm.provider,
@@ -62,6 +62,7 @@ def health(analyst: AnalystDep, settings: SettingsDep) -> dict[str, str | float]
         # "docker" = isolated; "subprocess" = NOT isolated from network/files.
         "sandbox": analyst.executor.backend,
         "upload_ttl_hours": settings.upload_ttl_hours,
+        "tracing": request.app.state.agent.tracer.name,
     }
 
 

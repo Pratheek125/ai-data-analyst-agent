@@ -81,6 +81,16 @@ class Settings(BaseSettings):
     # postgresql+psycopg://user:pass@postgres:5432/analyst. Empty = in memory.
     database_url: SecretStr | None = None
 
+    # --- Observability (Phase 5) -------------------------------------------
+    # Langfuse tracing is on only when both keys are set (https://langfuse.com).
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
+    # Prompts contain samples of users' data. False = send only metadata
+    # (names, token counts, timings, success), never prompt or result text.
+    langfuse_capture_content: bool = True
+    app_environment: str = "development"  # shown in Langfuse, e.g. "production"
+
     # --- Database import (Phase 5) -----------------------------------------
     sql_import_enabled: bool = True
     sql_import_max_rows: int = Field(default=200_000, ge=1)

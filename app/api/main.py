@@ -30,14 +30,24 @@ from app.data.cleanup import CleanupWorker, purge_expired
 from app.data.store import DatasetStore
 from app.executor.sandbox import create_executor
 from app.llm import LLMClient, create_llm_client
+from app.observability.tracing import Tracer, create_tracer
 from app.security.rate_limit import RateLimiter
 from app.services.analyst import AnalystService
 
 logger = logging.getLogger(__name__)
 
 
-def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, llm: LLMClient | None = None, tracer: Tracer | None = None
+) -> FastAPI:
     settings = settings or get_settings()
+    tracer = tracer or create_tracer(
+        settings.langfuse_public_key,
+        settings.langfuse_secret_key.get_secret_value() if settings.langfuse_secret_key else None,
+        settings.langfuse_host,
+        capture_content=settings.langfuse_capture_content,
+        environment=settings.app_environment,
+    )
     # Fail fast at startup if the config is wrong (e.g. provider set but key missing),
     # rather than on the first user request.
     llm = llm or create_llm_client(settings)
@@ -54,6 +64,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         worker.start()  # its first run happens immediately
         yield
         worker.stop()
+        tracer.flush()  # send any buffered traces before the process exits
 
     app = FastAPI(
         lifespan=lifespan,
@@ -90,13 +101,15 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         conversations=conversations,
         artifacts=artifacts,
         config=AgentConfig.from_settings(settings),
+        tracer=tracer,
     )
 
     app.include_router(router)
     logger.info(
-        "Started with LLM provider=%s model=%s, sandbox=%s",
+        "Started with LLM provider=%s model=%s, sandbox=%s, tracing=%s",
         llm.provider,
         llm.model,
         executor.backend,
+        tracer.name,
     )
     return app
