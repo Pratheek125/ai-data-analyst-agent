@@ -16,6 +16,7 @@ plotly>=5.22
 # Persistence: conversations in PostgreSQL (Phase 5); also used for database imports
 sqlalchemy>=2.0
 psycopg[binary]>=3.1
+pymysql>=1.1   # MySQL/MariaDB database import
 
 streamlit>=1.48
 requests>=2.31

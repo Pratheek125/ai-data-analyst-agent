@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
+import pandas as pd
 
 from app.models import ColumnProfile, DatasetInfo
 from app.security.injection import INJECTION_PATTERN, find_injection
@@ -72,25 +73,44 @@ class DatasetStore:
         """Validate, convert and profile an uploaded CSV. Returns its metadata."""
         if not content.strip():
             raise InvalidDatasetError("The uploaded file is empty.")
+        # DuckDB reads from a path, so write the bytes to a temp file first.
+        with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp:
+            tmp.write(content)
+            source = Path(tmp.name)
+        try:
+            return self._create(filename, source, "csv")
+        finally:
+            source.unlink(missing_ok=True)
 
+    def save_dataframe(
+        self, filename: str, frame: pd.DataFrame, warnings: list[str] | None = None
+    ) -> DatasetInfo:
+        """Store a DataFrame (e.g. a database query result) as a dataset.
+
+        It goes through the same Parquet + profiling + injection scan as a CSV,
+        so everything downstream treats it identically.
+        """
+        with tempfile.NamedTemporaryFile(suffix=".parquet", delete=False) as tmp:
+            source = Path(tmp.name)
+        try:
+            frame.to_parquet(source, index=False)
+            return self._create(filename, source, "parquet", warnings or [])
+        finally:
+            source.unlink(missing_ok=True)
+
+    def _create(
+        self, filename: str, source: Path, kind: str, extra_warnings: list[str] | None = None
+    ) -> DatasetInfo:
         dataset_id = uuid.uuid4().hex
         dataset_dir = self.base_dir / dataset_id
         dataset_dir.mkdir(parents=True)
-
         try:
-            # DuckDB reads from a path, so write the bytes to a temp file first.
-            with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp:
-                tmp.write(content)
-                csv_path = Path(tmp.name)
-            try:
-                info = self._ingest(dataset_id, filename, csv_path, dataset_dir)
-            finally:
-                csv_path.unlink(missing_ok=True)
+            info = self._ingest(dataset_id, filename, source, kind, dataset_dir)
         except Exception:
             # Don't leave half-written datasets behind.
             shutil.rmtree(dataset_dir, ignore_errors=True)
             raise
-
+        info.warnings = [*(extra_warnings or []), *info.warnings]
         info.created_at = datetime.now(UTC)
         (dataset_dir / "meta.json").write_text(info.model_dump_json(indent=2))
         return info
@@ -117,19 +137,26 @@ class DatasetStore:
         return datetime.fromtimestamp(directory.stat().st_mtime, tz=UTC)
 
     def _ingest(
-        self, dataset_id: str, filename: str, csv_path: Path, dataset_dir: Path
+        self, dataset_id: str, filename: str, source: Path, kind: str, dataset_dir: Path
     ) -> DatasetInfo:
         con = duckdb.connect()  # in-memory database, discarded afterwards
         try:
             try:
-                rel = con.read_csv(str(csv_path), na_values=MISSING_MARKERS)
+                if kind == "csv":
+                    rel = con.read_csv(str(source), na_values=MISSING_MARKERS)
+                else:
+                    rel = con.read_parquet(str(source))
                 rel.create_view("data")
                 n_rows: int = con.sql("SELECT COUNT(*) FROM data").fetchall()[0][0]
             except duckdb.Error as exc:
-                raise InvalidDatasetError(f"Could not parse CSV: {exc}") from exc
+                raise InvalidDatasetError(f"Could not read the data: {exc}") from exc
 
             if n_rows == 0:
-                raise InvalidDatasetError("The CSV has a header but no data rows.")
+                raise InvalidDatasetError(
+                    "The CSV has a header but no data rows."
+                    if kind == "csv"
+                    else "The query returned no rows."
+                )
 
             con.sql("SELECT * FROM data").write_parquet(str(dataset_dir / "data.parquet"))
 

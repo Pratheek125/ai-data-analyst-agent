@@ -57,6 +57,28 @@ def upload_dataset(filename: str, content: bytes) -> dict[str, Any] | None:
     return resp.json()
 
 
+def import_from_database(
+    connection_url: str, table: str, query: str, name: str
+) -> dict[str, Any] | None:
+    payload = {
+        "connection_url": connection_url,
+        "table": table or None,
+        "query": query or None,
+        "name": name or None,
+    }
+    try:
+        resp = requests.post(
+            f"{BACKEND_URL}/datasets/from-sql", json=payload, timeout=REQUEST_TIMEOUT
+        )
+    except requests.RequestException as exc:
+        st.error(f"Import failed: {exc}")
+        return None
+    if resp.status_code != 201:
+        st.error(f"Import failed: {api_error_message(resp)}")
+        return None
+    return resp.json()
+
+
 def ask_question(dataset_id: str, question: str, conversation_id: str | None) -> dict[str, Any]:
     """Returns the AgentResponse JSON, or {"http_error": "..."} on failure."""
     payload = {"dataset_id": dataset_id, "question": question, "conversation_id": conversation_id}
@@ -234,6 +256,12 @@ def reset_conversation() -> None:
     st.session_state.history = []
 
 
+def activate_dataset(info: dict[str, Any], key: str) -> None:
+    reset_conversation()  # memory is tied to a dataset
+    st.session_state.dataset = info
+    st.session_state.upload_key = key
+
+
 def set_dataset(key: str, filename: str, content: bytes) -> None:
     """Upload once per distinct file; reset the Q&A history when the dataset changes."""
     if st.session_state.upload_key == key:
@@ -241,9 +269,7 @@ def set_dataset(key: str, filename: str, content: bytes) -> None:
     with st.spinner(f"Uploading and profiling {filename}…"):
         info = upload_dataset(filename, content)
     if info:
-        reset_conversation()  # memory is tied to a dataset
-        st.session_state.dataset = info
-        st.session_state.upload_key = key
+        activate_dataset(info, key)
 
 
 with st.sidebar:
@@ -261,6 +287,30 @@ with st.sidebar:
         if st.button("Load sample", width="stretch"):
             path = SAMPLES_DIR / choice
             set_dataset(f"sample:{choice}", choice, path.read_bytes())
+
+    with st.expander("…or import from a database"):
+        # A form: nothing is sent until the button is pressed (no request per keystroke).
+        with st.form("sql-import", border=False):
+            url = st.text_input(
+                "Connection URL",
+                type="password",  # hides the password while typing
+                placeholder="postgresql://user:password@host:5432/dbname",
+                help="PostgreSQL or MySQL/MariaDB. Used once, read-only; never stored.",
+            )
+            source = st.radio("Import", ["Table", "SQL query"], horizontal=True)
+            table = st.text_input("Table name", placeholder="public.orders")
+            query = st.text_area("SELECT query", placeholder="SELECT * FROM orders WHERE ...")
+            name = st.text_input("Dataset name (optional)")
+            if st.form_submit_button("Import", width="stretch"):
+                with st.spinner("Running the query…"):
+                    info = import_from_database(
+                        url,
+                        table if source == "Table" else "",
+                        query if source == "SQL query" else "",
+                        name,
+                    )
+                if info:
+                    activate_dataset(info, f"sql:{info['dataset_id']}")
 
     st.divider()
     if st.button("🧹 New conversation", width="stretch", help="Forget earlier questions"):

@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr, model_validator
 
 # ---------------------------------------------------------------------------
 # Datasets
@@ -204,3 +204,19 @@ class ConversationView(BaseModel):
     dataset_id: str
     turns: list[ConversationTurnView]
     saved_results: list[str]  # e.g. ["r3", "r4"]
+
+
+class SqlImportRequest(BaseModel):
+    """Import a database table or SELECT query as a dataset (POST /datasets/from-sql)."""
+
+    # SecretStr: the password inside never appears in logs, errors or repr().
+    connection_url: SecretStr
+    table: str | None = Field(default=None, max_length=200)
+    query: str | None = Field(default=None, max_length=20_000)
+    name: str | None = Field(default=None, max_length=100)  # display name for the dataset
+
+    @model_validator(mode="after")
+    def _exactly_one_source(self) -> SqlImportRequest:
+        if bool(self.table) == bool(self.query):
+            raise ValueError("Give either a table name or a SELECT query (not both).")
+        return self

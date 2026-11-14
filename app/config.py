@@ -81,6 +81,14 @@ class Settings(BaseSettings):
     # postgresql+psycopg://user:pass@postgres:5432/analyst. Empty = in memory.
     database_url: SecretStr | None = None
 
+    # --- Database import (Phase 5) -----------------------------------------
+    sql_import_enabled: bool = True
+    sql_import_max_rows: int = Field(default=200_000, ge=1)
+    sql_import_timeout_seconds: int = Field(default=30, ge=1)
+    # Only for development: allow importing from localhost / private networks.
+    # Never enable on a public server (it lets users reach internal services).
+    sql_import_allow_private_hosts: bool = False
+
     # --- Uploads -----------------------------------------------------------
     upload_dir: Path = PROJECT_ROOT / "uploads"
     max_upload_mb: int = Field(default=50, gt=0)

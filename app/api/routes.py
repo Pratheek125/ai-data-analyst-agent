@@ -4,6 +4,7 @@ service, and translate domain exceptions into HTTP status codes.
     GET    /health                 liveness + which LLM is configured
     POST   /datasets               upload a CSV → DatasetInfo
     GET    /datasets/{id}          fetch a dataset's metadata
+    POST   /datasets/from-sql      import a database table/query snapshot → DatasetInfo
     DELETE /datasets/{id}          delete an upload + its results and conversations
     POST   /ask                    agent: plan, code, retry, summarise → AgentResponse
     POST   /ask/single             Phase 1 single-shot baseline → AskResponse
@@ -23,6 +24,7 @@ from __future__ import annotations
 from pathlib import PurePath
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
+from sqlalchemy.engine import make_url
 
 from app.agent.memory import ConversationNotFoundError
 from app.api.deps import (
@@ -33,6 +35,7 @@ from app.api.deps import (
     SettingsDep,
     StoreDep,
 )
+from app.data.sql_import import SqlImportError, check_query, check_url, run_query, table_query
 from app.data.store import DatasetNotFoundError, InvalidDatasetError
 from app.llm.base import LLMError
 from app.models import (
@@ -43,6 +46,7 @@ from app.models import (
     ConversationTurnView,
     ConversationView,
     DatasetInfo,
+    SqlImportRequest,
 )
 from app.security.rate_limit import rate_limited
 
@@ -89,6 +93,48 @@ def upload_dataset(
     try:
         return store.save_csv(filename, content)
     except InvalidDatasetError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+
+
+@router.post(
+    "/datasets/from-sql",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limited("upload"))],
+)
+def import_from_database(
+    request: SqlImportRequest, store: StoreDep, settings: SettingsDep
+) -> DatasetInfo:
+    """Run one read-only query on the user's database and save the rows as a dataset.
+
+    The security reasoning is in app/data/sql_import.py.
+    """
+    if not settings.sql_import_enabled:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Database import is disabled.")
+    # Never let users import from our own database (conversations live there).
+    own_db = make_url(settings.database_url.get_secret_value()) if settings.database_url else None
+    blocked_hosts = {own_db.host.lower()} if own_db and own_db.host else set()
+    try:
+        target = check_url(
+            request.connection_url.get_secret_value(),
+            allow_private_hosts=settings.sql_import_allow_private_hosts,
+            blocked_hosts=blocked_hosts,
+        )
+        sql = (
+            table_query(request.table, target.backend)
+            if request.table
+            else check_query(request.query or "")
+        )
+        frame, truncated = run_query(
+            target, sql, settings.sql_import_max_rows, settings.sql_import_timeout_seconds
+        )
+        warnings = (
+            [f"Only the first {settings.sql_import_max_rows:,} rows were imported."]
+            if truncated
+            else []
+        )
+        name = request.name or request.table or "query"
+        return store.save_dataframe(f"{name} ({target.backend})", frame, warnings)
+    except (SqlImportError, InvalidDatasetError) as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 
 
