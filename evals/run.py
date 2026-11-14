@@ -299,6 +299,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--min-interval", type=float, default=0.0, help="seconds between LLM calls (rate limits)"
     )
+    parser.add_argument(
+        "--fail-under",
+        type=float,
+        help="exit with an error if any strategy's accuracy (0-1) is below this (for CI)",
+    )
     args = parser.parse_args(argv)
 
     settings = Settings()  # reads .env, like the app
@@ -314,6 +319,7 @@ def main(argv: list[str] | None = None) -> int:
         llm = RetryingLLM(llm, min_interval=args.min_interval)
 
     stamp = datetime.now(UTC).strftime("%Y%m%d")
+    failed = False
     for strategy in strategies:
         name = args.name or f"{stamp}_{llm.provider}-{llm.model}_{strategy}"
         if args.name and len(strategies) > 1:
@@ -327,8 +333,11 @@ def main(argv: list[str] | None = None) -> int:
         if records:
             accuracy = sum(r.correct for r in records) / len(records)
             print(f"{strategy}: {accuracy:.1%} correct on {len(records)} new answers")
+            if args.fail_under is not None and accuracy < args.fail_under:
+                print(f"FAILED: {strategy} is below --fail-under {args.fail_under:.0%}")
+                failed = True
     print("\nNext: python -m evals.report evals/results/<files>.jsonl")
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

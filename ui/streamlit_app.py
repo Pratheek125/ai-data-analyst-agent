@@ -374,7 +374,16 @@ st.write(
 
 dataset = st.session_state.dataset
 if dataset is None:
-    st.info("Start by uploading a CSV or loading a sample dataset from the sidebar.")
+    st.info("Start by uploading a CSV, importing from a database, or picking a sample.")
+    sample = SAMPLES_DIR / "sales.csv"
+    if sample.exists() and st.button("🚀 Try it with sample sales data", type="primary"):
+        set_dataset("sample:sales.csv", sample.name, sample.read_bytes())
+        st.rerun()  # show the dataset and the question box straight away
+    st.markdown(
+        "Example questions once it's loaded: *What is total revenue by region?* · "
+        "*Compare revenue by region, then drill into the worst one* · "
+        "*Show monthly revenue as a line chart*"
+    )
     st.stop()
 
 st.subheader(f"Dataset: {dataset['filename']}")

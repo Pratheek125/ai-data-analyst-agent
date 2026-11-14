@@ -1,0 +1,85 @@
+# Continuous integration: every push and pull request runs the full test suite,
+# including the Docker sandbox tests and real PostgreSQL / MariaDB databases,
+# checks the benchmark is consistent, and validates the deployment config.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]  # oldest supported and newest tested
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: analyst
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: analyst
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      TEST_POSTGRES_URL: postgresql+psycopg://postgres:test@localhost:5432/analyst
+      TEST_MYSQL_URL: mysql://root:test@127.0.0.1:3306/analyst
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint and format check
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Build the sandbox image (enables the Docker sandbox tests)
+        run: docker build -f docker/sandbox.Dockerfile -t ai-analyst-sandbox:latest .
+
+      - name: Tests
+        run: pytest -q
+
+      - name: Benchmark expected answers are up to date
+        run: python -m evals.build_expected --check
+
+      - name: Oracle must score 100% on every strategy
+        env:
+          EXEC_BACKEND: subprocess  # fast; the sandbox itself is tested above
+        run: python -m evals.run --strategy all --provider oracle --name ci-oracle --fail-under 1.0
+
+  deploy-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker-compose.yml is valid
+        run: |
+          printf 'LLM_PROVIDER=fake\nPOSTGRES_PASSWORD=ci\n' > .env
+          docker compose config --quiet
+      - name: App image builds
+        run: docker build -f docker/app.Dockerfile -t ai-analyst-app:ci .
