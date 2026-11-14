@@ -1,0 +1,115 @@
+# The whole app on one machine:   docker compose up -d --build
+#
+#   browser ──► caddy (:80/:443) ──► ui (Streamlit) ──► api (FastAPI) ──► postgres
+#                                                         │
+#                                                         └─► host Docker ──► sandbox containers
+#                                                             (one per code run, no network)
+#
+# Only Caddy is published to the outside world. The API, UI and database are
+# reachable only inside the compose network.
+#
+# Settings come from .env (see .env.example): at least LLM_PROVIDER + its key
+# and POSTGRES_PASSWORD; optionally SITE_ADDRESS (your domain → automatic
+# HTTPS), DATA_DIR and LANGFUSE_* keys.
+name: ai-analyst
+
+x-data-dir: &data-dir ${DATA_DIR:-/srv/ai-analyst}
+
+services:
+  # Builds the sandbox image that generated code runs in, then exits.
+  sandbox-image:
+    build:
+      context: .
+      dockerfile: docker/sandbox.Dockerfile
+    image: ai-analyst-sandbox:latest
+    command: ["true"]
+    network_mode: none
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    image: ai-analyst-app:latest
+    env_file: .env
+    environment:
+      EXEC_BACKEND: docker  # refuse to start without the sandbox
+      DATABASE_URL: postgresql+psycopg://analyst:${POSTGRES_PASSWORD}@postgres:5432/analyst
+      UPLOAD_DIR: ${DATA_DIR:-/srv/ai-analyst}/uploads
+      EXEC_WORK_DIR: ${DATA_DIR:-/srv/ai-analyst}/runs
+      # Requests reach the API only through the UI, which forwards the user's IP.
+      TRUST_PROXY_HEADERS: "true"
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+    volumes:
+      # Lets the API start sandbox containers on the host's Docker. Note: access
+      # to the Docker socket is root-equivalent on the host, so only our own
+      # API code gets it; the generated code runs in containers that don't.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Mounted at the SAME path as on the host: the sandbox containers are started
+      # by the host's Docker, so the paths in their `-v` mounts are host paths.
+      - type: bind
+        source: *data-dir
+        target: *data-dir
+        bind:
+          create_host_path: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox-image:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  ui:
+    image: ai-analyst-app:latest
+    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.port", "8501",
+              "--server.address", "0.0.0.0", "--server.headless", "true",
+              "--browser.gatherUsageStats", "false"]
+    environment:
+      BACKEND_URL: http://api:8000
+      UI_TRUST_PROXY_HEADERS: "true"  # Caddy sets the real client address
+      HOME: /tmp
+    user: "65534:65534"  # the UI needs no privileges at all
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: analyst
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: analyst
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U analyst -d analyst"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data  # HTTPS certificates
+      - caddy_config:/config
+    depends_on:
+      - ui
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

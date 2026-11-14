@@ -26,12 +26,35 @@ from dotenv import load_dotenv
 load_dotenv()
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
+# Behind our own reverse proxy (Caddy in docker-compose), take the user's IP
+# from X-Forwarded-For; otherwise from the direct connection. Never trust the
+# header without a proxy you control: users could forge it.
+TRUST_PROXY_HEADERS = os.getenv("UI_TRUST_PROXY_HEADERS", "false").lower() == "true"
 REQUEST_TIMEOUT = 300  # seconds; the agent may make up to ~14 LLM calls + code runs
 
 st.set_page_config(page_title="AI Data Analyst", page_icon="📊", layout="wide")
 
 
 # --------------------------------------------------------------------------- API calls
+
+
+def client_headers() -> dict[str, str]:
+    """Tell the API who the real user is, so rate limits apply per user.
+
+    Every request to the API comes from this Streamlit server, so without this
+    all users would share one rate-limit budget. The API trusts the header only
+    when TRUST_PROXY_HEADERS=true, which docker-compose sets because the API is
+    reachable only from inside the compose network.
+    """
+    ip = None
+    try:
+        if TRUST_PROXY_HEADERS:
+            forwarded = st.context.headers.get("X-Forwarded-For", "")
+            ip = forwarded.split(",")[0].strip() or None
+        ip = ip or st.context.ip_address
+    except Exception:  # outside a browser session (e.g. tests)
+        pass
+    return {"X-Forwarded-For": ip} if ip else {}
 
 
 def api_error_message(resp: requests.Response) -> str:
@@ -46,6 +69,7 @@ def upload_dataset(filename: str, content: bytes) -> dict[str, Any] | None:
         resp = requests.post(
             f"{BACKEND_URL}/datasets",
             files={"file": (filename, content, "text/csv")},
+            headers=client_headers(),
             timeout=REQUEST_TIMEOUT,
         )
     except requests.ConnectionError:
@@ -68,7 +92,10 @@ def import_from_database(
     }
     try:
         resp = requests.post(
-            f"{BACKEND_URL}/datasets/from-sql", json=payload, timeout=REQUEST_TIMEOUT
+            f"{BACKEND_URL}/datasets/from-sql",
+            json=payload,
+            headers=client_headers(),
+            timeout=REQUEST_TIMEOUT,
         )
     except requests.RequestException as exc:
         st.error(f"Import failed: {exc}")
@@ -83,7 +110,9 @@ def ask_question(dataset_id: str, question: str, conversation_id: str | None) ->
     """Returns the AgentResponse JSON, or {"http_error": "..."} on failure."""
     payload = {"dataset_id": dataset_id, "question": question, "conversation_id": conversation_id}
     try:
-        resp = requests.post(f"{BACKEND_URL}/ask", json=payload, timeout=REQUEST_TIMEOUT)
+        resp = requests.post(
+            f"{BACKEND_URL}/ask", json=payload, headers=client_headers(), timeout=REQUEST_TIMEOUT
+        )
     except requests.RequestException as exc:
         return {"question": question, "http_error": f"Request failed: {exc}"}
     if resp.status_code != 200:
@@ -371,7 +400,13 @@ if question:
     with st.chat_message("assistant"):
         with st.spinner("Planning, running code and checking results…"):
             answer = ask_question(dataset["dataset_id"], question, st.session_state.conversation_id)
-        render_answer(answer, key=f"t{len(st.session_state.history)}")
-    if "conversation_id" in answer:
-        st.session_state.conversation_id = answer["conversation_id"]
-    st.session_state.history.append(answer)
+        # Save BEFORE drawing. If the user sends the next message while this run is
+        # still drawing (charts, the trace), Streamlit stops this run, and anything
+        # after that point never executes; follow-ups would lose the conversation.
+        # (A message sent while the API call itself is still running cancels this
+        # run entirely: a Streamlit limitation, see docs/phase5-walkthrough.md.)
+        turn = len(st.session_state.history)
+        if "conversation_id" in answer:
+            st.session_state.conversation_id = answer["conversation_id"]
+        st.session_state.history.append(answer)
+        render_answer(answer, key=f"t{turn}")

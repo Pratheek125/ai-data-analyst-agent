@@ -1,0 +1,17 @@
+# Reverse proxy in front of the Streamlit UI (docker-compose service "caddy").
+#
+# SITE_ADDRESS (from .env):
+#   :80                  plain HTTP on any address (default; fine for a quick test)
+#   analyst.example.com  a domain pointing at this server → Caddy gets and renews
+#                        a free HTTPS certificate automatically (Let's Encrypt)
+{$SITE_ADDRESS::80} {
+	encode gzip
+	# Caddy replaces any X-Forwarded-For sent by the client with the real address,
+	# so the UI/API can trust it for per-user rate limits.
+	reverse_proxy ui:8501
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

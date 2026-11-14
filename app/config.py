@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     exec_docker_image: str = "ai-analyst-sandbox:latest"
     exec_docker_cpus: float = Field(default=1.0, gt=0)
     exec_max_concurrent: int = Field(default=4, ge=1)  # code runs at once, server-wide
+    # Folder for per-run temp folders (default: system temp). In docker-compose it
+    # must exist at the SAME path on the host, because sandbox containers are
+    # started through the host's Docker and mount it by host path.
+    exec_work_dir: Path | None = None
 
     # --- Agent (Phase 2) ---------------------------------------------------
     # Strategy switches. Phase 4 compares answers with these on and off.

@@ -145,7 +145,7 @@ def minimal_env(workdir: Path) -> dict[str, str]:
 
 # Paths inside the container.
 C_JOB = "/job"  # the per-run temp dir (read-write)
-C_HARNESS = "/sandbox/harness.py"
+C_HARNESS = f"{C_JOB}/harness.py"  # copied into each run's folder (see run())
 C_DATA = "/data/data.parquet"
 C_ARTIFACTS = "/artifacts"
 C_RESULT = "/job/result.parquet"
@@ -189,9 +189,8 @@ class DockerRunner(SandboxRunner):
             "--user", NOBODY,                           # unprivileged user
             "--env", "HOME=/tmp",
             "--workdir", C_JOB,
-            # Mounts: only this run's files, the harness, and the data, read-only.
+            # Mounts: only this run's folder (code, harness, output) and the data, read-only.
             "--volume", f"{workdir.resolve()}:{C_JOB}:rw",
-            "--volume", f"{HARNESS_PATH.resolve()}:{C_HARNESS}:ro",
             "--volume", f"{Path(spec.data_path).resolve()}:{C_DATA}:ro",
         ]  # fmt: skip
         for name, path in spec.artifacts.items():
@@ -203,6 +202,11 @@ class DockerRunner(SandboxRunner):
         # The container runs as "nobody", which must be able to write output.json.
         # The temp dir is private to this run, so opening it up is safe.
         os.chmod(workdir, 0o777)
+        # Copy the harness into the run folder rather than mounting it from the
+        # app's code. When the API itself runs in a container and starts the
+        # sandbox through the host's Docker (docker-compose), `-v` paths are
+        # HOST paths: the run folder is shared with the host, the app code isn't.
+        shutil.copyfile(HARNESS_PATH, workdir / "harness.py")
         self.write_job(
             workdir,
             spec,

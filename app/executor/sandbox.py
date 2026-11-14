@@ -63,6 +63,7 @@ class CodeExecutor:
         enforce_policy: bool = True,
         max_concurrent: int = 4,
         queue_timeout_seconds: float = 30.0,
+        work_dir: Path | None = None,
     ) -> None:
         self.timeout_seconds = timeout_seconds
         self.memory_limit_mb = memory_limit_mb
@@ -74,6 +75,11 @@ class CodeExecutor:
         # At most N code runs at once across all requests; others wait their turn.
         self._slots = threading.BoundedSemaphore(max_concurrent)
         self.queue_timeout_seconds = queue_timeout_seconds
+        # Where per-run folders are created (default: the system temp dir). With
+        # docker-compose this must be a folder at the same path on the host.
+        self.work_dir = work_dir
+        if work_dir:
+            Path(work_dir).mkdir(parents=True, exist_ok=True)
 
     @property
     def backend(self) -> str:
@@ -128,7 +134,7 @@ class CodeExecutor:
         elapsed_ms: Callable[[], float],
     ) -> ExecutionResult:
         # A fresh temp dir per run: holds the code, job.json and output.json.
-        with tempfile.TemporaryDirectory(prefix="analyst-run-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="analyst-run-", dir=self.work_dir) as tmp:
             workdir = Path(tmp)
             (workdir / "analysis.py").write_text(code, encoding="utf-8")
             spec = JobSpec(
@@ -212,4 +218,5 @@ def create_executor(settings: Settings) -> CodeExecutor:
         max_result_rows=settings.exec_max_result_rows,
         runner=runner,
         max_concurrent=settings.exec_max_concurrent,
+        work_dir=settings.exec_work_dir,
     )
