@@ -240,7 +240,11 @@ def run_benchmark(
     if out_path.exists():
         if not resume:
             raise FileExistsError(f"{out_path} exists; pass --resume to continue it")
-        done = {json.loads(line)["id"] for line in out_path.read_text().splitlines() if line}
+        done = {
+            json.loads(line)["id"]
+            for line in out_path.read_text(encoding="utf-8").splitlines()
+            if line
+        }
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     records: list[EvalRecord] = []

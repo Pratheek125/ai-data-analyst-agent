@@ -112,7 +112,7 @@ class DatasetStore:
             raise
         info.warnings = [*(extra_warnings or []), *info.warnings]
         info.created_at = datetime.now(UTC)
-        (dataset_dir / "meta.json").write_text(info.model_dump_json(indent=2))
+        (dataset_dir / "meta.json").write_text(info.model_dump_json(indent=2), encoding="utf-8")
         return info
 
     def delete(self, dataset_id: str) -> None:
@@ -239,7 +239,7 @@ class DatasetStore:
         meta_path = self._dataset_dir(dataset_id) / "meta.json"
         if not meta_path.exists():
             raise DatasetNotFoundError(dataset_id)
-        return DatasetInfo.model_validate_json(meta_path.read_text())
+        return DatasetInfo.model_validate_json(meta_path.read_text(encoding="utf-8"))
 
     def data_path(self, dataset_id: str) -> Path:
         path = self._dataset_dir(dataset_id) / "data.parquet"

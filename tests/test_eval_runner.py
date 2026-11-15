@@ -63,7 +63,7 @@ def test_runs_are_resumable(settings, tmp_path) -> None:
 
     new = run_benchmark(runner, ITEMS[:3], EXPECTED, out, resume=True, progress=lambda s: None)
     assert [r.id for r in new] == [ITEMS[2].id]
-    assert len(out.read_text().splitlines()) == 3
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 3
 
 
 def test_record_contents(settings, tmp_path) -> None:
@@ -72,7 +72,7 @@ def test_record_contents(settings, tmp_path) -> None:
     [record] = run_benchmark(
         runner, [item], EXPECTED, tmp_path / "r.jsonl", progress=lambda s: None
     )
-    data = json.loads((tmp_path / "r.jsonl").read_text())
+    data = json.loads((tmp_path / "r.jsonl").read_text(encoding="utf-8"))
     assert data["id"] == item.id and data["strategy"] == "agent"
     assert record.correct and record.ran_ok and record.steps == 1 and record.attempts == 1
     assert record.llm_calls == 3  # plan + code + summary for the scored turn only

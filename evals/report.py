@@ -42,7 +42,7 @@ def load_pricing(path: Path = PRICING_PATH) -> dict[str, dict[str, float]]:
 
     if not path.exists():
         return {}
-    return yaml.safe_load(path.read_text()) or {}
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
 def run_label(records: list[EvalRecord], path: Path) -> str:

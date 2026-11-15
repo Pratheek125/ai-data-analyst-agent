@@ -97,7 +97,10 @@ class Expected(BaseModel):
 def load_questions(path: Path = QUESTIONS_PATH) -> list[BenchmarkItem]:
     import yaml
 
-    items = [BenchmarkItem.model_validate(raw) for raw in yaml.safe_load(path.read_text())]
+    items = [
+        BenchmarkItem.model_validate(raw)
+        for raw in yaml.safe_load(path.read_text(encoding="utf-8"))
+    ]
     ids = [i.id for i in items]
     duplicates = {i for i in ids if ids.count(i) > 1}
     if duplicates:
@@ -108,5 +111,5 @@ def load_questions(path: Path = QUESTIONS_PATH) -> list[BenchmarkItem]:
 def load_expected(path: Path = EXPECTED_PATH) -> dict[str, Expected]:
     import json
 
-    raw = json.loads(path.read_text())
+    raw = json.loads(path.read_text(encoding="utf-8"))
     return {key: Expected.model_validate(value) for key, value in raw.items()}

@@ -60,7 +60,7 @@ def record(id, correct, strategy="agent", category="lookup", **kw) -> EvalRecord
 
 
 def write(path, records):
-    path.write_text("".join(r.model_dump_json() + "\n" for r in records))
+    path.write_text("".join(r.model_dump_json() + "\n" for r in records), encoding="utf-8")
     return path
 
 

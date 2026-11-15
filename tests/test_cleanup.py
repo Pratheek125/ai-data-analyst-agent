@@ -16,7 +16,9 @@ NOW = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
 def make_dataset(store, age_hours: float):
     info = store.save_csv("c.csv", SMALL_CSV)
     info.created_at = NOW - timedelta(hours=age_hours)
-    (store.base_dir / info.dataset_id / "meta.json").write_text(info.model_dump_json())
+    (store.base_dir / info.dataset_id / "meta.json").write_text(
+        info.model_dump_json(), encoding="utf-8"
+    )
     return info.dataset_id
 
 
@@ -41,7 +43,10 @@ def test_uploads_without_timestamp_use_folder_age(store) -> None:
     info = store.save_csv("c.csv", SMALL_CSV)
     folder = store.base_dir / info.dataset_id
     meta = folder / "meta.json"
-    meta.write_text(meta.read_text().replace('"created_at"', '"_old_created_at"'))
+    meta.write_text(
+        meta.read_text(encoding="utf-8").replace('"created_at"', '"_old_created_at"'),
+        encoding="utf-8",
+    )
     two_days_ago = time.time() - 48 * 3600
     os.utime(folder, (two_days_ago, two_days_ago))
     assert purge_expired(store, ConversationStore(), ttl_hours=24) == [info.dataset_id]

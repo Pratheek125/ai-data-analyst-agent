@@ -112,7 +112,8 @@ def main(argv: list[str] | None = None) -> int:
 
     expected = build()
     EXPECTED_PATH.write_text(
-        json.dumps({k: v.model_dump() for k, v in expected.items()}, indent=1, default=str) + "\n"
+        json.dumps({k: v.model_dump() for k, v in expected.items()}, indent=1, default=str) + "\n",
+        encoding="utf-8",
     )
     for item_id, exp in expected.items():
         print(f"{item_id:14} {preview(exp)[:150]}")
