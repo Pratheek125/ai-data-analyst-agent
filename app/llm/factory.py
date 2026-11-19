@@ -16,7 +16,7 @@ DEFAULT_MODELS: dict[str, str] = {
     "fake": "fake-model",
     "openai": "gpt-4.1-mini",
     "anthropic": "claude-haiku-5-5",
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-3.8-flash",  # 2.5-flash was retired for new users (Nov 2026)
 }
 
 
