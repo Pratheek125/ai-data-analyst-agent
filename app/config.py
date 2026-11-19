@@ -17,7 +17,7 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ProviderName = Literal["fake", "openai", "anthropic", "gemini"]
+ProviderName = Literal["fake", "openai", "anthropic", "gemini", "ollama"]
 
 # Repository root (…/ai-data-analyst-agent). Used for default paths so the app
 # works no matter which directory you launch it from.
@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=60.0, gt=0)
 
     openai_api_key: SecretStr | None = None
+    # Local models: Ollama's OpenAI-compatible endpoint (no key needed). From inside
+    # docker-compose use http://host.docker.internal:11434/v1 instead.
+    ollama_base_url: str = "http://localhost:11434/v1"
     anthropic_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
 

@@ -13,15 +13,30 @@ from app.llm.base import ChatMessage, LLMClient, LLMError, LLMResponse
 
 
 class OpenAIClient(LLMClient):
+    """OpenAI, and any server that speaks the same API (e.g. Ollama for local models).
+
+    `base_url` points the official OpenAI SDK at another server; Ollama serves
+    an OpenAI-compatible API at http://localhost:11434/v1, so one adapter
+    covers both.
+    """
+
     provider = "openai"
 
     def __init__(
-        self, model: str, api_key: str, temperature: float, max_tokens: int, timeout: float
+        self,
+        model: str,
+        api_key: str,
+        temperature: float,
+        max_tokens: int,
+        timeout: float,
+        base_url: str | None = None,
+        provider_name: str = "openai",
     ) -> None:
         super().__init__(model)
         from openai import OpenAI
 
-        self._client = OpenAI(api_key=api_key, timeout=timeout)
+        self.provider = provider_name
+        self._client = OpenAI(api_key=api_key, timeout=timeout, base_url=base_url)
         self._temperature = temperature
         self._max_tokens = max_tokens
 
@@ -29,25 +44,46 @@ class OpenAIClient(LLMClient):
         # OpenAI takes the system prompt as the first message in the list.
         payload = [{"role": "system", "content": system}]
         payload += [{"role": m.role, "content": m.content} for m in messages]
+        # Newer OpenAI models reject the older `max_tokens` name; OpenAI-compatible
+        # servers such as Ollama document `max_tokens`.
+        limit = (
+            {"max_completion_tokens": self._max_tokens}
+            if self.provider == "openai"
+            else {"max_tokens": self._max_tokens}
+        )
         try:
             resp = self._client.chat.completions.create(
                 model=self.model,
                 messages=payload,  # type: ignore[arg-type]
                 temperature=self._temperature,
-                # Newer OpenAI models reject the older `max_tokens` name.
-                max_completion_tokens=self._max_tokens,
+                **limit,
             )
         except Exception as exc:  # SDK raises many exception types; normalise them.
-            raise LLMError(f"OpenAI request failed: {exc}") from exc
+            raise LLMError(self._explain(exc)) from exc
 
         text = resp.choices[0].message.content or ""
         usage = resp.usage
         return LLMResponse(
             text=text,
-            model=resp.model,
+            model=resp.model or self.model,
             input_tokens=usage.prompt_tokens if usage else None,
             output_tokens=usage.completion_tokens if usage else None,
         )
+
+    def _explain(self, exc: Exception) -> str:
+        """Error text with a hint for the usual local-model mistakes."""
+        message = f"{self.provider.capitalize()} request failed: {exc}"
+        if self.provider != "ollama":
+            return message
+        text = str(exc).lower()
+        if "connection" in text or "connect" in text:
+            message += (
+                " | Is Ollama running? Start the Ollama app (or run `ollama serve`) "
+                "and check OLLAMA_BASE_URL."
+            )
+        elif "not found" in text or "404" in text:
+            message += f" | Download the model first: ollama pull {self.model}"
+        return message
 
 
 class AnthropicClient(LLMClient):

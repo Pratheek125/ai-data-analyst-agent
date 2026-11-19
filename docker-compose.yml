@@ -32,6 +32,10 @@ services:
       dockerfile: docker/app.Dockerfile
     image: ai-analyst-app:latest
     env_file: .env
+    # Lets OLLAMA_BASE_URL=http://host.docker.internal:11434/v1 reach a local
+    # model server on the host (automatic on Docker Desktop, needed on Linux).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       EXEC_BACKEND: docker  # refuse to start without the sandbox
       DATABASE_URL: postgresql+psycopg://analyst:${POSTGRES_PASSWORD}@postgres:5432/analyst

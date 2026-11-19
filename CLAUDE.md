@@ -18,7 +18,10 @@ clever code.
 ## Tech stack
 - Backend: Python 3.11+, FastAPI, Pydantic v2, pydantic-settings
 - LLM: provider-agnostic wrapper (`app/llm/`) — OpenAI / Anthropic / Gemini /
-  `fake`, selected via `LLM_PROVIDER` in `.env`. Plain text completion only.
+  Ollama (local, no key; reuses OpenAIClient with OLLAMA_BASE_URL, sends
+  `max_tokens`, timeout ≥ 300 s) / `fake`, selected via `LLM_PROVIDER` in `.env`.
+  Plain text completion only. Provider model names get retired: defaults live in
+  `app/llm/factory.py`, users override with LLM_MODEL.
 - Agent: plain Python controller loop (`app/agent/`). No LangGraph and no
   provider tool calling (decision and reasons in docs/phase2-walkthrough.md).
 - Code execution (`app/executor/`): static code policy → restricted builtins →

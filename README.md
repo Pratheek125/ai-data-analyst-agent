@@ -69,7 +69,8 @@ is still available at `POST /ask/single` as a baseline.
 - **Step trace** in the UI: see exactly how each answer was reached
 - CSV upload with automatic type detection, column profiling (DuckDB `SUMMARIZE`)
   and exact category values; **import from PostgreSQL / MySQL** (read-only snapshot)
-- Provider-agnostic LLM layer: switch OpenAI / Anthropic / Gemini with one env var
+- Provider-agnostic LLM layer: switch OpenAI / Anthropic / Gemini, or a **free local
+  model via Ollama** (no API key), with one env var
 - **Fake provider**: the whole app runs offline with no API key (demo mode and tests)
 - **Layered safety** (see [Security](#security)): code policy, Docker sandbox,
   prompt-injection defences, rate limiting, automatic deletion of uploads
@@ -144,7 +145,28 @@ GEMINI_API_KEY=your-key-here
 ```
 
 Gemini has a free tier (keys at https://aistudio.google.com/apikey), so it's a
-good choice for development. Default models are in `app/llm/factory.py`.
+good choice for development. Default models are in `app/llm/factory.py`; if a
+provider retires one, set `LLM_MODEL` in `.env`.
+
+### Using a free local model (no API key)
+[Ollama](https://ollama.com) runs open models on your own computer: no key,
+no quota, works offline. Install it, then download a coding model (~5 GB,
+needs ~8 GB of free RAM; use `qwen2.5-coder:3b` on smaller machines):
+
+```bash
+ollama pull qwen2.5-coder:7b
+```
+
+In `.env`:
+
+```ini
+LLM_PROVIDER=ollama
+LLM_MODEL=qwen2.5-coder:7b
+```
+
+Restart the API. Local models are slower (often a minute or more per question
+on a laptop CPU) and less accurate than large hosted models on hard questions;
+the benchmark measures exactly how much.
 
 Questions to try on `sales.csv`:
 - *What is total revenue by region?* then *and as a share of the total?* (follow-up)
@@ -165,7 +187,8 @@ loaded by `app/config.py`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLM_PROVIDER` | `fake` | `fake`, `openai`, `anthropic` or `gemini` |
+| `LLM_PROVIDER` | `fake` | `fake`, `openai`, `anthropic`, `gemini` or `ollama` (local, no key) |
+| `OLLAMA_BASE_URL` | `http://localhost:11434/v1` | Where Ollama runs (`http://host.docker.internal:11434/v1` from docker-compose) |
 | `LLM_MODEL` | provider default | Model name override |
 | `*_API_KEY` | – | Key for the chosen provider |
 | `LLM_TEMPERATURE` | `0` | `0` = most deterministic code (not used for Anthropic) |
