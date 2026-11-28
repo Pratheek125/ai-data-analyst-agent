@@ -80,7 +80,7 @@ is still available at `POST /ask/single` as a baseline.
   4 strategies compared, accuracy with confidence intervals, cost and latency
 - **Production setup**: conversations in PostgreSQL, optional Langfuse tracing,
   docker-compose with automatic HTTPS, CI
-- 301 pytest tests, including tests that attack the sandbox and the database import
+- 324 pytest tests, including tests that attack the sandbox and the database import
 
 ## Quick start
 
