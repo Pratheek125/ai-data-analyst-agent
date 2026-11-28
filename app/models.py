@@ -175,6 +175,9 @@ class AgentResponse(BaseModel):
     plan_source: Literal["llm", "fallback", "disabled"]
     steps: list[StepTrace]
     summary: str
+    # Set when the summary still mentions numbers not found in the results
+    # after one rewrite (see app/agent/grounding.py).
+    summary_warning: str | None = None
     success: bool  # at least one step succeeded
     provider: str
     model: str

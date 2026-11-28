@@ -32,6 +32,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.agent.artifacts import ArtifactStore
+from app.agent.grounding import feedback as grounding_feedback
+from app.agent.grounding import numbers_in_values, result_numbers, ungrounded_numbers
 from app.agent.memory import (
     ArtifactRef,
     Conversation,
@@ -83,6 +85,7 @@ class AgentConfig:
     memory_full_turns: int = 4
     memory_token_budget: int = 3000
     max_artifacts: int = 8
+    verify_summary: bool = True  # check summary numbers against the results
 
     @classmethod
     def from_settings(cls, s: Settings) -> AgentConfig:
@@ -93,6 +96,7 @@ class AgentConfig:
             memory_full_turns=s.agent_memory_full_turns,
             memory_token_budget=s.agent_memory_token_budget,
             max_artifacts=s.agent_max_artifacts,
+            verify_summary=s.agent_verify_summary,
         )
 
 
@@ -220,7 +224,7 @@ class AgentService:
         finally:
             self.artifacts.discard_pending(dataset_id, conversation.id)
 
-        summary = self._summarise(ctx, steps)
+        summary, summary_warning = self._summarise(ctx, steps)
         self._remember(ctx, steps, summary)
 
         return AgentResponse(
@@ -230,6 +234,7 @@ class AgentService:
             plan_source=plan_source,
             steps=steps,
             summary=summary,
+            summary_warning=summary_warning,
             success=any(s.status == "succeeded" for s in steps),
             provider=self.llm.provider,
             model=tracker.model or self.llm.model,
@@ -407,7 +412,8 @@ class AgentService:
 
     # ---------------------------------------------------------------- summary
 
-    def _summarise(self, ctx: _Context, steps: list[StepTrace]) -> str:
+    def _summarise(self, ctx: _Context, steps: list[StepTrace]) -> tuple[str, str | None]:
+        """Write the summary; returns (summary, warning or None)."""
         succeeded = [s for s in steps if s.status == "succeeded"]
         if not succeeded:
             # No LLM call: there's nothing true to summarise, so don't invite invention.
@@ -417,7 +423,7 @@ class AgentService:
                 f"after {len(steps[-1].attempts)} attempt(s). Last error:\n\n"
                 f"```\n{trim_error(last_error)}\n```\n\nTry rephrasing the question "
                 "or naming the columns to use."
-            )
+            ), None
 
         blocks = []
         for s in steps:
@@ -433,11 +439,49 @@ class AgentService:
                 f"Result:\n{wrap_untrusted(preview)}"
             )
         prompt = build_summary_prompt(ctx.question, blocks)
-        reply = self._caller(ctx.tracker)(
-            SUMMARY_SYSTEM, [ChatMessage(role="user", content=prompt)], "summary"
-        ).strip()
+        messages = [ChatMessage(role="user", content=prompt)]
+        call = self._caller(ctx.tracker)
+        reply = call(SUMMARY_SYSTEM, messages, "summary").strip()
+
+        warning = None
+        if self.config.verify_summary:
+            # Every number in the summary must come from the results (or the
+            # question / dataset size). One rewrite with feedback, then a warning.
+            known = self._known_numbers(ctx, succeeded)
+            bad = ungrounded_numbers(reply, known)
+            if bad:
+                messages = [
+                    *messages,
+                    ChatMessage(role="assistant", content=reply),
+                    ChatMessage(role="user", content=grounding_feedback(bad)),
+                ]
+                reply = call(SUMMARY_SYSTEM, messages, "summary").strip()
+                bad = ungrounded_numbers(reply, known)
+            if bad:
+                warning = (
+                    "This summary mentions numbers that aren't in the computed results ("
+                    + ", ".join(bad[:8])
+                    + "). Check the results below and the trace."
+                )
+
         # Images in model-written Markdown can leak data via their URL when displayed.
-        return strip_markdown_images(reply) or "The analysis finished; see the results below."
+        summary = strip_markdown_images(reply) or "The analysis finished; see the results below."
+        return summary, warning
+
+    @staticmethod
+    def _known_numbers(ctx: _Context, succeeded: list[StepTrace]) -> set[float]:
+        """Numbers a summary may legitimately mention."""
+        known: set[float] = set()
+        for step in succeeded:
+            execution = step.attempts[step.chosen_attempt - 1].execution  # type: ignore[operator]
+            known |= result_numbers(execution.result)
+        known |= numbers_in_values([ctx.question])  # "top 5", "in 2015"
+        known |= {
+            float(len(ctx.plan)),  # "a 2-step analysis"
+            float(ctx.info.n_rows),
+            float(ctx.info.n_columns),
+        }
+        return known
 
     # ----------------------------------------------------------------- memory
 

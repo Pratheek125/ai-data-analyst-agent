@@ -243,6 +243,8 @@ def render_answer(answer: dict[str, Any], key: str) -> None:
         return
 
     st.markdown(answer["summary"])
+    if answer.get("summary_warning"):
+        st.warning(f"⚠️ {answer['summary_warning']}")
 
     # Main result: the last successful step's result, plus every chart the steps made.
     done = [s for s in answer["steps"] if s["status"] == "succeeded"]

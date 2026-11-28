@@ -54,8 +54,9 @@ flowchart LR
 3. **Self-correct:** if the code crashes, returns nothing, returns 0 rows, or
    skips a required chart, the model gets its code plus the trimmed error or a
    hint and tries again (max 3 attempts).
-4. **Summarise:** a final call explains the results in plain language, using
-   only numbers from the results.
+4. **Summarise:** a final call explains the results in plain language. Every
+   number in the summary is **checked against the computed results**; invented
+   numbers trigger a rewrite, then a visible warning.
 5. **Remember:** question, summary, final code and saved results are kept for
    follow-ups, trimmed to a token budget.
 

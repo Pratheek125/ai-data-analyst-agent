@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     agent_memory_token_budget: int = Field(default=3000, ge=200)
     # Saved intermediate results (r1, r2, ...) kept per conversation.
     agent_max_artifacts: int = Field(default=8, ge=1)
+    # Check that numbers in summaries come from the results; rewrite once, else warn.
+    agent_verify_summary: bool = True
 
     # --- Rate limiting (Phase 3) -------------------------------------------
     rate_limit_enabled: bool = True

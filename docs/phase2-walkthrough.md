@@ -223,9 +223,33 @@ the real list and re-check each one.
 | F7 | Missing/wrong/unnecessary chart | `needs_chart` in plan, chart rules, soft retry when a required chart is missing |
 | F8 | Raw table, no explanation | SUMMARY step |
 | F9 | Reply has no code | counts as a failed attempt and is retried |
-| F10 | Invented numbers in explanations | summary sees only result previews; no summary call if nothing succeeded |
+| F10 | Invented numbers in explanations | summary sees only result previews; no summary call if nothing succeeded; **every number in the summary is checked against the results** (`app/agent/grounding.py`): one rewrite with feedback, then a visible warning |
 
 ---
+
+## Summary number check (`app/agent/grounding.py`), added after real testing
+
+**What happened:** with a local 7B model (Ollama) on Kaggle IPL data, the code
+was right (`df['winner'].value_counts().idxmax()` → "Mumbai Indians"), but the
+summary added "10 wins, 9 wins, 8 wins…": numbers that appear nowhere in the
+results (the real counts are well over 100). The prompt rule "use only numbers
+from the results" wasn't enough for a small model.
+
+**The fix turns the rule into a check:** every number written in the summary
+must match a number in the step results, the question, or the dataset's size,
+within the summary's own rounding (and percentages match fractions: 94.2% ↔
+0.942). If any don't, the model gets one rewrite with feedback naming the
+unsupported numbers; if it still invents, the answer shows a warning.
+`AGENT_VERIFY_SUMMARY=false` turns it off.
+
+**Limits (say them):** it can't catch an invented number that happens to equal
+a number in the results, and it flags legitimate derived numbers (a difference
+of two results), which then get rewritten or warned about.
+
+**Interview Q:** *Why not just trust a better prompt?* → Prompts reduce errors;
+checks catch the ones that remain. The same idea ("verify, don't trust") runs
+through the project: code policy before execution, sandbox during, scorer and
+grounding after.
 
 ## `tests/` (Phase 2 additions)
 

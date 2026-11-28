@@ -139,6 +139,9 @@ docs/                  Walkthroughs / design notes
   `wrap_untrusted()`; every system prompt includes `UNTRUSTED_DATA_RULE`.
   When adding a new prompt input, decide: from data → wrap it.
 - Summaries pass through `strip_markdown_images()` (image URLs can exfiltrate).
+- **Summary numbers are verified** (`app/agent/grounding.py`): each number must
+  match a result/question/dataset-size number; else one rewrite, then
+  `AgentResponse.summary_warning`. Found with a 7B local model inventing counts.
 - **Rate limits** are in-memory, per process, keyed by client IP;
   `X-Forwarded-For` only with TRUST_PROXY_HEADERS=true.
 - **Retention**: uploads (+ saved results + conversations) are deleted
