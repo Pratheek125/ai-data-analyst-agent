@@ -6,7 +6,7 @@ fixes its own errors, and explains the result in plain language, with tables,
 interactive charts, and a full trace of every step and code attempt. Ask
 follow-up questions: it remembers the conversation.
 
-![CI](https://github.com/<you>/ai-data-analyst-agent/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/Pratheek125/ai-data-analyst-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Pratheek125/ai-data-analyst-agent/actions/workflows/ci.yml)
 
 ![The app in demo mode: an answer with a table and a chart, and the sidebar with upload, samples and database import](docs/images/ui-demo.png)
 *The UI in demo mode (no API key): a scripted plan shows the full flow.*

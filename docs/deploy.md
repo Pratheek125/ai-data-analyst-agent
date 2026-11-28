@@ -46,7 +46,7 @@ sudo usermod -aG docker $USER && newgrp docker
 ## 3. Get the code and configure it
 
 ```bash
-git clone https://github.com/<you>/ai-data-analyst-agent.git && cd ai-data-analyst-agent
+git clone https://github.com/Pratheek125/ai-data-analyst-agent.git && cd ai-data-analyst-agent
 ```
 
 ```bash
