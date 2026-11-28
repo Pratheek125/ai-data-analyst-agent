@@ -159,6 +159,27 @@ The suite was also run on Python 3.11 here: all 301 tests passed, none skipped.
 
 ---
 
+## UI refresh and audio explanations (`ui/streamlit_app.py`, `ui/ui_helpers.py`)
+
+**What:** status badges (which model answers, whether code is sandboxed,
+data retention), a dataset card (rows, columns, numeric columns, missing %),
+**suggested questions generated from the dataset's own columns** (a category
+column, a meaningful measure such as revenue or score, a date column), answers
+in Chart / Result / Trace tabs with a CSV download, and a **🔊 Listen** button.
+
+**Audio design:** the browser's Web Speech API reads the summary. It's free,
+needs no key, works offline with a local model, and the text never leaves the
+user's computer. Markdown is turned into natural speech first (bullets become
+sentences, `total_revenue` is read as "total revenue", code is skipped).
+
+**Security detail:** the spoken text is model-written and is embedded in a small
+HTML/JavaScript widget, so it is JSON-encoded with `<`, `>` and `&` escaped. A
+summary containing `</script><script>…` stays a harmless string (tested).
+
+**Testing:** helpers are pure functions with unit tests; the page was driven in
+a real browser with the speech engine replaced by a recorder, to check the
+exact text that would be spoken.
+
 ## Known limitations (say them before an interviewer does)
 
 - **No authentication**; dataset and conversation ids are unguessable random

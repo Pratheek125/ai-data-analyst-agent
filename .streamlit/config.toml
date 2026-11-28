@@ -1,0 +1,9 @@
+# Streamlit settings for the UI (read when running `streamlit run` from the project root).
+[theme]
+primaryColor = "#6366f1"  # indigo, used for buttons, links and the active tab
+
+[client]
+toolbarMode = "minimal"  # hide Streamlit's developer menu (e.g. the "Deploy" button)
+
+[browser]
+gatherUsageStats = false

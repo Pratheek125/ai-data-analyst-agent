@@ -23,6 +23,7 @@ RUN --mount=type=secret,id=pip_ca,required=false \
 
 COPY app ./app
 COPY ui ./ui
+COPY .streamlit ./.streamlit
 COPY data/samples ./data/samples
 
 EXPOSE 8000 8501

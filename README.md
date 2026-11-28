@@ -68,6 +68,10 @@ is still available at `POST /ask/single` as a baseline.
 - **Agent loop:** planning, multi-step analysis, self-correction on errors and suspicious results
 - **Conversation memory** for follow-up questions, within a token budget
 - **Step trace** in the UI: see exactly how each answer was reached
+- **🔊 Audio explanation**: every answer can be read aloud by the browser's built-in
+  voice (free, offline, nothing sent anywhere), with speed control
+- **Polished UI**: status badges (model, sandbox), dataset overview cards, suggested
+  questions generated from your columns, Chart / Result / Trace tabs, CSV download
 - CSV upload with automatic type detection, column profiling (DuckDB `SUMMARIZE`)
   and exact category values; **import from PostgreSQL / MySQL** (read-only snapshot)
 - Provider-agnostic LLM layer: switch OpenAI / Anthropic / Gemini, or a **free local
@@ -80,7 +84,7 @@ is still available at `POST /ask/single` as a baseline.
   4 strategies compared, accuracy with confidence intervals, cost and latency
 - **Production setup**: conversations in PostgreSQL, optional Langfuse tracing,
   docker-compose with automatic HTTPS, CI
-- 324 pytest tests, including tests that attack the sandbox and the database import
+- 331 pytest tests, including tests that attack the sandbox and the database import
 
 ## Quick start
 

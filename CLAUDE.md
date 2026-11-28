@@ -84,6 +84,9 @@ app/
     sql_store.py       SqlConversationStore (same interface, JSON per row) + create_conversation_store()
   api/                 FastAPI app (main.py) + routes (routes.py) + dependency wiring (deps.py)
 ui/streamlit_app.py    Streamlit UI; only talks to the API over HTTP
+ui/ui_helpers.py       pure helpers (speech text + Listen widget, suggestions, overview); unit-tested.
+                       Any model text embedded in HTML/JS must go through _js_string-style escaping.
+.streamlit/config.toml UI theme (also copied into the app image)
 docker/                sandbox.Dockerfile + requirements-sandbox.txt (pinned, keep in sync),
                        app.Dockerfile (API + UI image), Caddyfile
 docker-compose.yml     full stack; DATA_DIR mounted at the SAME path on host and in the API container
