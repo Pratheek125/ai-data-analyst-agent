@@ -101,6 +101,19 @@ def test_memory_limit(data) -> None:
     assert "MemoryError" in out.error
 
 
+def test_libraries_load_with_memory_to_spare(data) -> None:
+    # Regression: allocators reserved so much address space that merely loading
+    # pandas and pyarrow could hit the cap. 384 MB leaves a margin below the
+    # 512 MB used by the other tests.
+    executor = CodeExecutor(
+        timeout_seconds=10,
+        memory_limit_mb=384,
+        runner=DockerRunner(image=IMAGE, memory_limit_mb=384),
+    )
+    out = executor.run("result = df['sales'].sum()", data)
+    assert out.success, out.error
+
+
 def test_timeout_kills_the_container(data) -> None:
     out = make_executor(timeout=2).run("while True:\n    pass", data)
     assert not out.success and "timed out" in out.error
@@ -142,6 +155,8 @@ def test_docker_command_has_every_security_flag(tmp_path) -> None:
         "--pids-limit",
         "--memory 768m --memory-swap 768m",
         ":/data/data.parquet:ro",
+        "--env ARROW_DEFAULT_MEMORY_POOL=system",
+        "--env MALLOC_ARENA_MAX=1",
     ]:
         assert flag in cmd
 

@@ -117,6 +117,9 @@ docs/                  Walkthroughs / design notes
 - In Docker, the CPU rlimit can fire before the wall-clock timeout (which
   includes start-up grace): kill exit codes after the time budget are reported
   as timeouts (`KILLED_EXIT_CODES`).
+- **RLIMIT_AS counts reserved, not used, memory.** `ALLOCATOR_ENV` in
+  `runners.py` keeps pyarrow/glibc from reserving far more than they use; without
+  it, just loading the libraries can hit the cap on some machines.
 - **Code ↔ harness contract**: the dataset is preloaded as `df`; code must set
   `result` (DataFrame / Series / scalar / str) and optionally `fig` (Plotly figure).
   The harness writes a JSON file, so `print()` from user code can't corrupt output.
