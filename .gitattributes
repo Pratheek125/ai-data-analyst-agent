@@ -1,0 +1,3 @@
+# Never convert line endings in CSV files. Benchmark fingerprints hash the exact
+# bytes, so Git's CRLF conversion on Windows made expected answers look outdated.
+*.csv -text
