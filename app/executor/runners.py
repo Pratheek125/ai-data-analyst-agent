@@ -120,6 +120,17 @@ class SubprocessRunner(SandboxRunner):
         return RunOutcome(returncode=proc.returncode, stderr=proc.stderr or "")
 
 
+# The harness caps its ADDRESS SPACE (RLIMIT_AS), which counts memory that is
+# reserved but never used. pyarrow's default allocator reserves over 1 GB up
+# front, and glibc reserves a 64 MB arena per thread, so loading the libraries
+# could hit the cap while really using under 200 MB. These settings make the
+# reserved size stay close to the memory actually used.
+ALLOCATOR_ENV = {
+    "ARROW_DEFAULT_MEMORY_POOL": "system",
+    "MALLOC_ARENA_MAX": "1",
+}
+
+
 def minimal_env(workdir: Path) -> dict[str, str]:
     """Environment for the child: only what Python needs. No secrets."""
     env = {
@@ -131,6 +142,7 @@ def minimal_env(workdir: Path) -> dict[str, str]:
         "OMP_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
+        **ALLOCATOR_ENV,
     }
     if os.name == "nt":  # Windows needs these for Python to start properly
         for key in ("SYSTEMROOT", "TEMP", "TMP"):
@@ -193,6 +205,8 @@ class DockerRunner(SandboxRunner):
             "--volume", f"{workdir.resolve()}:{C_JOB}:rw",
             "--volume", f"{Path(spec.data_path).resolve()}:{C_DATA}:ro",
         ]  # fmt: skip
+        for key, value in ALLOCATOR_ENV.items():
+            cmd += ["--env", f"{key}={value}"]
         for name, path in spec.artifacts.items():
             cmd += ["--volume", f"{Path(path).resolve()}:{C_ARTIFACTS}/{name}.parquet:ro"]
         cmd += [self.image, "python", "-I", C_HARNESS, f"{C_JOB}/job.json"]
